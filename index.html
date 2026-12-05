@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta name="theme-color" content="#635bff" />
+  <title>StudyFlow — Student Assignment Manager</title>
+  <meta name="description" content="StudyFlow is a modern SaaS-style Student Assignment Management System for college students to organize coursework, track deadlines, and analyze productivity." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <!-- ======================================================================
+       REUSABLE ANIMATED WELCOME INTRO SCREEN (Before Main Dashboard)
+       ====================================================================== -->
+  <section id="welcome-intro" class="welcome-intro" aria-label="Welcome to StudyFlow">
+    <!-- Animated Background Layers -->
+    <div class="wi-bg-gradient" aria-hidden="true"></div>
+    <div class="wi-orbs" aria-hidden="true">
+      <div class="wi-orb wi-orb-1" data-parallax="18"></div>
+      <div class="wi-orb wi-orb-2" data-parallax="-22"></div>
+      <div class="wi-orb wi-orb-3" data-parallax="12"></div>
+    </div>
+
+    <!-- Subtle Light Particles -->
+    <div class="wi-particles" aria-hidden="true">
+      <span class="wi-particle p1"></span>
+      <span class="wi-particle p2"></span>
+      <span class="wi-particle p3"></span>
+      <span class="wi-particle p4"></span>
+      <span class="wi-particle p5"></span>
+      <span class="wi-particle p6"></span>
+      <span class="wi-particle p7"></span>
+      <span class="wi-particle p8"></span>
+    </div>
+
+    <!-- Floating Academic Icons -->
+    <div class="wi-floating-icons" aria-hidden="true">
+      <div class="wi-float-icon fi-1" data-parallax="24">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+      </div>
+      <div class="wi-float-icon fi-2" data-parallax="-20">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+      </div>
+      <div class="wi-float-icon fi-3" data-parallax="16">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+      </div>
+      <div class="wi-float-icon fi-4" data-parallax="-16">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Top Bar Inside Intro with Skip Option -->
+    <div class="wi-topbar">
+      <div class="wi-brand-pill">
+        <span class="wi-pill-dot"></span>
+        <span>Academic Productivity Suite</span>
+      </div>
+      <button id="wi-skip-btn" class="wi-skip-btn" type="button">
+        Skip Intro
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Main Center Stage -->
+    <div class="wi-container">
+      <!-- Step 1: Logo & App Name -->
+      <div class="wi-logo-stage">
+        <div class="wi-logo-glow" aria-hidden="true"></div>
+        <div class="wi-logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+        <p class="wi-app-name">StudyFlow &ndash; Student Assignment Manager</p>
+      </div>
+
+      <!-- Step 2: Staggered Welcome Text -->
+      <h1 class="wi-headline" aria-label="Stay Organized. Stay Ahead.">
+        <span class="wi-word" style="--word-i: 0">Stay</span>
+        <span class="wi-word" style="--word-i: 1">Organized.</span>
+        <span class="wi-word wi-word-accent" style="--word-i: 2">Stay</span>
+        <span class="wi-word wi-word-accent" style="--word-i: 3">Ahead.</span>
+      </h1>
+
+      <p class="wi-subtitle">
+        Your academic life, simplified. Manage assignments, track deadlines, and achieve more.
+      </p>
+
+      <!-- Step 5 (Positioned cleanly above or below preview — CTA + Live Preview) -->
+      <div class="wi-cta-row">
+        <button id="wi-get-started-btn" class="wi-cta-btn" type="button">
+          <span>Get Started</span>
+          <span class="wi-cta-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+
+      <!-- Step 4: Animated 3D Floating Live Dashboard Preview -->
+      <div class="wi-preview-perspective">
+        <div class="wi-preview-card" data-parallax="8">
+          <div class="wi-preview-chrome">
+            <div class="wi-chrome-dots">
+              <span></span><span></span><span></span>
+            </div>
+            <span class="wi-chrome-title">StudyFlow Workspace &bull; Live Preview</span>
+            <span class="wi-chrome-pill" id="wi-preview-completion-pill">0% Complete</span>
+          </div>
+
+          <div class="wi-preview-body">
+            <div class="wi-preview-stats">
+              <div class="wi-mini-stat">
+                <span class="wi-mini-label">Total Tasks</span>
+                <strong id="wi-stat-total">0</strong>
+              </div>
+              <div class="wi-mini-stat">
+                <span class="wi-mini-label">Active</span>
+                <strong id="wi-stat-active">0</strong>
+              </div>
+              <div class="wi-mini-stat">
+                <span class="wi-mini-label">Completed</span>
+                <strong id="wi-stat-completed">0</strong>
+              </div>
+              <div class="wi-mini-stat wi-mini-stat-alert">
+                <span class="wi-mini-label">Overdue</span>
+                <strong id="wi-stat-overdue">0</strong>
+              </div>
+            </div>
+
+            <div class="wi-preview-progress">
+              <div class="wi-preview-progress-head">
+                <span>Semester Completion</span>
+                <span id="wi-preview-progress-pct">0%</span>
+              </div>
+              <div class="wi-preview-progress-track">
+                <div id="wi-preview-progress-bar" class="wi-preview-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div id="wi-preview-cards" class="wi-preview-assignments"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Auth Screen (Supabase Login, Sign Up, Google OAuth, Password Recovery) -->
+  <div id="auth-screen" class="auth-screen hidden" aria-hidden="true">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+        <div>
+          <h1>StudyFlow</h1>
+          <p>Student Assignment OS</p>
+        </div>
+      </div>
+
+      <div id="auth-config-notice" class="auth-notice auth-notice-warn hidden" role="status">
+        <strong>Supabase Setup Needed:</strong> Add your Project URL &amp; Anon Key in <code>js/supabase-config.js</code> to enable cloud auth &amp; Google Sign-In.
+      </div>
+
+      <div id="auth-status-banner" class="auth-notice hidden" role="alert"></div>
+
+      <div id="auth-resend-wrap" class="auth-resend-box hidden" aria-live="polite">
+        <div class="auth-resend-head">
+          <strong>Need a new verification link?</strong>
+          <button type="button" id="close-resend-wrap-btn" class="text-link-btn" aria-label="Dismiss resend box">Hide</button>
+        </div>
+        <div class="auth-resend-row">
+          <input type="email" id="resend-verification-email" autocomplete="email" placeholder="Enter your signup email" aria-label="Email for verification resend" />
+          <button type="button" id="resend-verification-btn" class="btn btn-secondary btn-sm">Resend Verification</button>
+        </div>
+      </div>
+
+      <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="auth-tab-login" class="auth-tab active" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
+        <button type="button" id="auth-tab-signup" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="signup">Sign Up</button>
+      </div>
+
+      <div id="auth-oauth-wrap" class="hidden" aria-hidden="true">
+        <button type="button" id="google-auth-btn" class="btn-google" disabled aria-disabled="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.72-2.45 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.04 21.15 7.21 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.03 14.02c-.25-.72-.39-1.5-.39-2.32s.14-1.6.39-2.32V6.24H1.03C.37 7.56 0 9.04 0 10.7s.37 3.14 1.03 4.46l4-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.04 2.85 1.03 7.24l4 3.14C6.01 7.44 8.76 4.75 12 4.75z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <div class="auth-divider"><span>or continue with email</span></div>
+      </div>
+
+      <!-- Login Panel -->
+      <form id="login-form" class="auth-panel" novalidate>
+        <div class="form-group">
+          <label for="login-email">Email Address <span class="required">*</span></label>
+          <input type="email" id="login-email" name="email" autocomplete="email" placeholder="alex.morgan@university.edu" required />
+          <span class="field-error" id="login-email-error"></span>
+        </div>
+        <div class="form-group">
+          <div class="label-row">
+            <label for="login-password">Password <span class="required">*</span></label>
+            <button type="button" id="open-forgot-password-btn" class="text-link-btn">Forgot password?</button>
+          </div>
+          <div class="password-input-wrap">
+            <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Enter your password" required />
+            <button type="button" class="password-toggle-btn" id="toggle-login-password" aria-label="Show password" data-toggle-target="login-password">Show</button>
+          </div>
+          <span class="field-error" id="login-password-error"></span>
+        </div>
+        <div class="auth-options-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="login-remember" checked />
+            <span>Remember me</span>
+          </label>
+          <button type="button" id="open-resend-verification-btn" class="text-link-btn">Resend verification?</button>
+        </div>
+        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">Sign In to StudyFlow</button>
+      </form>
+
+      <!-- Sign Up Panel -->
+      <form id="signup-form" class="auth-panel hidden" novalidate>
+        <div class="form-group">
+          <label for="signup-name">Full Name <span class="required">*</span></label>
+          <input type="text" id="signup-name" name="name" autocomplete="name" placeholder="e.g. Alex Morgan" required />
+          <span class="field-error" id="signup-name-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="signup-email">College / Personal Email <span class="required">*</span></label>
+          <input type="email" id="signup-email" name="email" autocomplete="email" placeholder="alex.morgan@university.edu" required />
+          <span class="field-error" id="signup-email-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Password <span class="required">*</span></label>
+          <div class="password-input-wrap">
+            <input type="password" id="signup-password" name="password" autocomplete="new-password" placeholder="Minimum 8 characters" required />
+            <button type="button" class="password-toggle-btn" id="toggle-signup-password" aria-label="Show password" data-toggle-target="signup-password">Show</button>
+          </div>
+          <div class="strength-bar-wrap" aria-live="polite">
+            <div class="strength-track"><div id="password-strength-bar" class="strength-fill"></div></div>
+            <span id="password-strength-text" class="strength-label">Use 8+ chars, uppercase, number &amp; symbol</span>
+          </div>
+          <span class="field-error" id="signup-password-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="signup-confirm-password">Confirm Password <span class="required">*</span></label>
+          <div class="password-input-wrap">
+            <input type="password" id="signup-confirm-password" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter your password" required />
+            <button type="button" class="password-toggle-btn" id="toggle-signup-confirm" aria-label="Show password" data-toggle-target="signup-confirm-password">Show</button>
+          </div>
+          <span class="field-error" id="signup-confirm-error"></span>
+        </div>
+        <button type="submit" id="signup-submit-btn" class="btn btn-primary btn-block">Create Student Account</button>
+      </form>
+
+      <!-- Forgot Password Panel -->
+      <form id="forgot-password-form" class="auth-panel hidden" novalidate>
+        <h3 class="auth-subpanel-title">Reset your password</h3>
+        <p class="auth-subtitle">Enter your account email and we will send a password recovery link.</p>
+        <div class="form-group">
+          <label for="forgot-email">Account Email <span class="required">*</span></label>
+          <input type="email" id="forgot-email" name="email" autocomplete="email" placeholder="alex.morgan@university.edu" required />
+          <span class="field-error" id="forgot-email-error"></span>
+        </div>
+        <button type="submit" id="forgot-submit-btn" class="btn btn-primary btn-block">Send Recovery Email</button>
+        <button type="button" id="back-to-login-from-forgot-btn" class="btn btn-ghost btn-block auth-back-btn">&larr; Back to Log In</button>
+      </form>
+
+      <!-- Password Recovery Update Panel -->
+      <form id="reset-password-form" class="auth-panel hidden" novalidate>
+        <h3 class="auth-subpanel-title">Set a new password</h3>
+        <p class="auth-subtitle">Your recovery link was verified. Choose a strong new password below.</p>
+        <div class="form-group">
+          <label for="reset-new-password">New Password <span class="required">*</span></label>
+          <div class="password-input-wrap">
+            <input type="password" id="reset-new-password" name="password" autocomplete="new-password" placeholder="Minimum 8 characters" required />
+            <button type="button" class="password-toggle-btn" id="toggle-reset-password" aria-label="Show password" data-toggle-target="reset-new-password">Show</button>
+          </div>
+          <span class="field-error" id="reset-password-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="reset-confirm-password">Confirm New Password <span class="required">*</span></label>
+          <div class="password-input-wrap">
+            <input type="password" id="reset-confirm-password" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter new password" required />
+            <button type="button" class="password-toggle-btn" id="toggle-reset-confirm" aria-label="Show password" data-toggle-target="reset-confirm-password">Show</button>
+          </div>
+          <span class="field-error" id="reset-confirm-error"></span>
+        </div>
+        <button type="submit" id="reset-submit-btn" class="btn btn-primary btn-block">Update Password</button>
+      </form>
+
+      <div id="local-fallback-auth-wrap" class="hidden">
+        <div class="auth-divider"><span>offline / local preview</span></div>
+        <button type="button" id="local-offline-continue-btn" class="btn btn-secondary btn-block">
+          Continue in Local Workspace (No Cloud Auth Configured)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main SaaS Application Shell -->
+  <div id="app-shell" class="app-shell app-shell-preenter">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible SaaS Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="#dashboard" class="brand" data-nav="dashboard">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+              <path d="M6 12v5c3 3 9 3 12 0v-5" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">StudyFlow</span>
+            <span class="brand-tag">Assignment OS</span>
+          </div>
+        </a>
+
+        <button id="sidebar-collapse-btn" class="icon-btn icon-btn-subtle desktop-only" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">Workspace</div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard" type="button" title="Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          </svg>
+          <span class="nav-label">Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-page="assignments" type="button" title="My Assignments">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span class="nav-label">My Assignments</span>
+          <span id="nav-badge-assignments" class="nav-badge">0</span>
+        </button>
+
+        <button class="nav-item" data-page="add-assignment" type="button" title="Add Assignment">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+          <span class="nav-label">Add Assignment</span>
+        </button>
+
+        <button class="nav-item" data-page="calendar" type="button" title="Calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span class="nav-label">Calendar</span>
+        </button>
+
+        <button class="nav-item" data-page="planner" type="button" title="Study Planner & Focus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 14" />
+          </svg>
+          <span class="nav-label">Study &amp; Focus</span>
+        </button>
+
+        <button class="nav-item" data-page="analytics" type="button" title="Analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <path d="M18 17V9" />
+            <path d="M13 17V5" />
+            <path d="M8 17v-3" />
+          </svg>
+          <span class="nav-label">Analytics</span>
+        </button>
+
+        <button class="nav-item" data-page="settings" type="button" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-progress-card">
+          <div class="sidebar-progress-head">
+            <span>Semester Progress</span>
+            <strong id="sidebar-completion-pct">0%</strong>
+          </div>
+          <div class="progress-bar-track">
+            <div id="sidebar-completion-bar" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <p id="sidebar-completion-text" class="sidebar-progress-sub">0 of 0 completed</p>
+        </div>
+
+        <div class="sidebar-user" data-page="settings" role="button" tabindex="0" title="Open profile & settings">
+          <div id="sidebar-avatar" class="avatar">
+            <img id="sidebar-avatar-img" class="avatar-img hidden" alt="" />
+            <span id="sidebar-avatar-initials">AM</span>
+          </div>
+          <div class="sidebar-user-info">
+            <span id="sidebar-user-name" class="sidebar-user-name">Alex Morgan</span>
+            <span id="sidebar-user-email" class="sidebar-user-email">alex.morgan@university.edu</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Wrapper -->
+    <div class="main-wrapper">
+      <!-- Top SaaS Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-open-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div class="topbar-title-group">
+            <h1 id="page-title" class="page-title">Good morning, Alex!</h1>
+            <p id="page-subtitle" class="page-subtitle">Today</p>
+          </div>
+        </div>
+
+        <div class="topbar-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input type="search" id="global-search-input" placeholder="Search assignments or courses..." aria-label="Quick search assignments" />
+        </div>
+
+        <div class="topbar-actions">
+          <div class="history-controls" role="group" aria-label="Undo and Redo actions">
+            <button id="undo-btn" class="icon-btn history-btn" type="button" disabled aria-label="Undo last change" title="Undo (Ctrl+Z / Cmd+Z)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7v6h6" />
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+              </svg>
+            </button>
+            <button id="redo-btn" class="icon-btn history-btn" type="button" disabled aria-label="Redo last undone change" title="Redo (Ctrl+Y / Cmd+Shift+Z)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 7v6h-6" />
+                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
+              </svg>
+            </button>
+          </div>
+
+          <button id="quick-add-btn" class="btn btn-primary btn-sm" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span class="hide-xs">Quick Add</span>
+          </button>
+
+          <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Toggle Light/Dark theme" title="Toggle theme">
+            <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+
+          <div class="notification-wrapper">
+            <button id="notification-bell-btn" class="icon-btn" type="button" aria-label="View deadline notifications" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span id="notification-count-badge" class="bell-badge hidden">0</span>
+            </button>
+
+            <div id="notification-popover" class="notification-popover hidden" role="dialog" aria-label="Deadline Notifications">
+              <div class="popover-header">
+                <h3>Deadline Reminders</h3>
+                <button id="enable-browser-notif-inline" class="text-link-btn" type="button">Enable Browser Alerts</button>
+              </div>
+              <div id="notification-popover-list" class="popover-list"></div>
+              <div class="popover-footer">
+                <button id="view-calendar-from-notif" class="text-link-btn" type="button">Open Calendar View &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-menu-wrapper" id="profile-menu-wrapper">
+            <button id="topbar-avatar-btn" class="topbar-avatar" type="button" title="Account Menu" aria-label="Open account menu" aria-expanded="false">
+              <img id="topbar-avatar-img" class="avatar-img hidden" alt="Profile avatar" />
+              <span id="topbar-avatar-initials">AM</span>
+            </button>
+
+            <div id="profile-menu-popover" class="profile-menu-popover hidden" role="menu" aria-label="Account Menu">
+              <div class="profile-menu-header">
+                <div class="profile-menu-avatar" id="menu-avatar-wrap">
+                  <img id="menu-avatar-img" class="avatar-img hidden" alt="" />
+                  <span id="menu-avatar-initials">AM</span>
+                </div>
+                <div class="profile-menu-meta">
+                  <strong id="menu-user-name">Alex Morgan</strong>
+                  <span id="menu-user-email">alex.morgan@university.edu</span>
+                </div>
+              </div>
+              <div class="profile-menu-divider"></div>
+              <button type="button" class="profile-menu-item" id="menu-open-settings-btn" role="menuitem">
+                <span>Profile &amp; Theme Settings</span>
+                <span class="profile-menu-badge" id="menu-active-theme-badge">Light</span>
+              </button>
+              <button type="button" class="profile-menu-item" id="menu-open-analytics-btn" role="menuitem">
+                <span>Productivity Analytics</span>
+              </button>
+              <div class="profile-menu-divider"></div>
+              <button type="button" class="profile-menu-item profile-menu-danger" id="menu-logout-btn" role="menuitem">
+                <span>Log Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Global Deadline Warning Banner -->
+      <div id="deadline-alert-banner" class="alert-banner hidden" role="status"></div>
+
+      <!-- Page Content -->
+      <main class="page-content">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view active" aria-labelledby="page-title">
+          <!-- Hero Greeting Card -->
+          <div class="welcome-card">
+            <div class="welcome-copy">
+              <span class="welcome-date" id="dashboard-today-date">Today</span>
+              <h2 id="dashboard-welcome-heading">Good morning, Alex!</h2>
+              <p id="dashboard-welcome-sub">Stay organized and keep track of your college coursework.</p>
+            </div>
+            <div class="welcome-actions">
+              <button class="btn btn-light" id="dash-add-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Quick Add Assignment
+              </button>
+              <button class="btn btn-glass" id="dash-manage-btn" type="button">View All Tasks</button>
+            </div>
+          </div>
+
+          <!-- Four SaaS Stat Cards -->
+          <div class="stats-grid">
+            <article class="stat-card stat-accent-indigo">
+              <div class="stat-card-head">
+                <span class="stat-label">Total Assignments</span>
+                <div class="stat-icon stat-icon-indigo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="stat-total" class="stat-value">0</strong>
+              <span id="stat-trend-total" class="stat-trend trend-neutral">0 added this week</span>
+            </article>
+
+            <article class="stat-card stat-accent-amber">
+              <div class="stat-card-head">
+                <span class="stat-label">Pending</span>
+                <div class="stat-icon stat-icon-amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="stat-pending" class="stat-value">0</strong>
+              <span id="stat-trend-pending" class="stat-trend trend-neutral">0 in progress</span>
+            </article>
+
+            <article class="stat-card stat-accent-emerald">
+              <div class="stat-card-head">
+                <span class="stat-label">Completed</span>
+                <div class="stat-icon stat-icon-emerald">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="stat-completed" class="stat-value">0</strong>
+              <span id="stat-trend-completed" class="stat-trend trend-positive">0% completion rate</span>
+            </article>
+
+            <article class="stat-card stat-accent-coral">
+              <div class="stat-card-head">
+                <span class="stat-label">Overdue</span>
+                <div class="stat-icon stat-icon-coral">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="stat-overdue" class="stat-value">0</strong>
+              <span id="stat-trend-overdue" class="stat-trend trend-neutral">0 due within 24h</span>
+            </article>
+          </div>
+
+          <!-- Charts Row: Completion Chart + Weekly Productivity Chart -->
+          <div class="dashboard-grid">
+            <section class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Assignment Completion</h3>
+                  <p class="card-subtitle">Real-time status &amp; priority distribution</p>
+                </div>
+                <div class="segmented-control" role="group" aria-label="Chart view toggle">
+                  <button type="button" class="seg-btn active" data-chart-mode="status">Status</button>
+                  <button type="button" class="seg-btn" data-chart-mode="priority">Priority</button>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="assignment-status-chart" aria-label="Assignment Completion Chart"></canvas>
+                <div id="chart-empty-state" class="empty-inline hidden">Add assignments to view your chart.</div>
+              </div>
+            </section>
+
+            <section class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Weekly Productivity</h3>
+                  <p class="card-subtitle">Completed vs scheduled deadlines (last 7 days)</p>
+                </div>
+                <button class="text-link-btn" data-nav-target="analytics" type="button">Full Analytics &rarr;</button>
+              </div>
+              <div class="chart-container">
+                <canvas id="weekly-productivity-chart" aria-label="Weekly Productivity Chart"></canvas>
+                <div id="weekly-chart-empty-state" class="empty-inline hidden">No activity recorded in the last 7 days.</div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Lists Row: Upcoming Deadlines + Recently Added -->
+          <div class="dashboard-grid">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Upcoming Deadlines</h3>
+                  <p class="card-subtitle">Active tasks sorted by closest due date</p>
+                </div>
+                <button class="text-link-btn" data-nav-target="calendar" type="button">Calendar &rarr;</button>
+              </div>
+              <div id="dashboard-upcoming-list" class="compact-list"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Recent Assignments</h3>
+                  <p class="card-subtitle">Latest coursework added to StudyFlow</p>
+                </div>
+                <button class="text-link-btn" data-nav-target="assignments" type="button">Manage All &rarr;</button>
+              </div>
+              <div id="dashboard-recent-list" class="recent-grid"></div>
+            </section>
+          </div>
+
+          <!-- Smart Assignment Intelligence -->
+          <section class="card intel-card" aria-label="Smart Assignment Intelligence">
+            <div class="card-header">
+              <div>
+                <h3>Smart Assignment Intelligence</h3>
+                <p class="card-subtitle">Priority &amp; deadline urgency scoring based on your live coursework</p>
+              </div>
+              <div class="intel-header-actions">
+                <button id="intel-import-plan-btn" class="btn btn-secondary btn-sm" type="button">Send to Today&apos;s Study Plan</button>
+              </div>
+            </div>
+            <div class="intel-grid">
+              <div id="intel-top-recommendation" class="intel-recommend-box"></div>
+              <div class="intel-side-col">
+                <div id="intel-workload-summary" class="intel-workload-grid"></div>
+                <div class="intel-suggested-wrap">
+                  <h4>Suggested Daily Study Blocks</h4>
+                  <div id="intel-suggested-plan" class="compact-list"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- 2. MY ASSIGNMENTS VIEW -->
+        <section id="view-assignments" class="view" aria-label="My Assignments">
+          <div class="section-heading-row">
+            <div>
+              <h2>All Coursework &amp; Tasks</h2>
+              <p id="assignments-count-label" class="muted-text">Showing 0 assignments</p>
+            </div>
+            <div class="section-heading-actions">
+              <div class="segmented-control" role="group" aria-label="Assignments layout toggle">
+                <button type="button" class="seg-btn active" data-layout-mode="cards">Cards</button>
+                <button type="button" class="seg-btn" data-layout-mode="table">Table</button>
+              </div>
+              <button id="assignments-add-new-btn" class="btn btn-primary btn-sm" type="button">+ Add Assignment</button>
+            </div>
+          </div>
+
+          <!-- Status Filter Tabs -->
+          <div class="status-tabs" role="tablist" aria-label="Filter assignments by status">
+            <button type="button" class="status-tab active" data-status-tab="all" role="tab" aria-selected="true">
+              All <span class="tab-count" id="tab-count-all">0</span>
+            </button>
+            <button type="button" class="status-tab" data-status-tab="Pending" role="tab" aria-selected="false">
+              Pending <span class="tab-count" id="tab-count-pending">0</span>
+            </button>
+            <button type="button" class="status-tab" data-status-tab="In Progress" role="tab" aria-selected="false">
+              In Progress <span class="tab-count" id="tab-count-progress">0</span>
+            </button>
+            <button type="button" class="status-tab" data-status-tab="Completed" role="tab" aria-selected="false">
+              Completed <span class="tab-count" id="tab-count-completed">0</span>
+            </button>
+            <button type="button" class="status-tab status-tab-overdue" data-status-tab="Overdue" role="tab" aria-selected="false">
+              Overdue <span class="tab-count" id="tab-count-overdue">0</span>
+            </button>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="card filter-card">
+            <div class="filter-bar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="search" id="search-assignments" placeholder="Search by title or subject..." aria-label="Search assignments by title or subject" />
+              </div>
+
+              <div class="filter-controls">
+                <select id="filter-subject" aria-label="Filter by subject">
+                  <option value="all">All Subjects</option>
+                </select>
+
+                <select id="filter-priority" aria-label="Filter by priority">
+                  <option value="all">All Priorities</option>
+                  <option value="High">High Priority</option>
+                  <option value="Medium">Medium Priority</option>
+                  <option value="Low">Low Priority</option>
+                </select>
+
+                <select id="filter-status" aria-label="Filter by status">
+                  <option value="all">All Statuses</option>
+                  <option value="Pending">Pending</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Overdue">Overdue</option>
+                </select>
+
+                <select id="sort-assignments" aria-label="Sort assignments">
+                  <option value="deadline-asc">Deadline (Earliest)</option>
+                  <option value="deadline-desc">Deadline (Latest)</option>
+                  <option value="priority-desc">Priority (High to Low)</option>
+                  <option value="recent-desc">Recently Added</option>
+                </select>
+
+                <button id="clear-filters-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cards Grid or Modern SaaS Table -->
+          <div id="assignments-list" class="assignments-grid"></div>
+          <div id="assignments-table-wrap" class="card table-card hidden">
+            <div class="table-responsive">
+              <table class="saas-table">
+                <thead>
+                  <tr>
+                    <th>Assignment</th>
+                    <th>Subject</th>
+                    <th>Deadline</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="assignments-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ADD / EDIT ASSIGNMENT VIEW -->
+        <section id="view-add-assignment" class="view" aria-label="Add Assignment">
+          <div class="form-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <div>
+                  <h2 id="form-page-heading">Add New Assignment</h2>
+                  <p class="card-subtitle">Capture your task, course, deadline, and priority level.</p>
+                </div>
+              </div>
+
+              <form id="assignment-form" novalidate>
+                <input type="hidden" id="assignment-id" value="" />
+
+                <div class="form-grid">
+                  <div class="form-group form-span-2">
+                    <label for="assignment-title">Assignment Title <span class="required">*</span></label>
+                    <input type="text" id="assignment-title" maxlength="120" placeholder="e.g. Data Structures Lab 3: Linked Lists" required />
+                    <span class="field-error" id="error-title"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="assignment-subject">Subject / Course <span class="required">*</span></label>
+                    <input type="text" id="assignment-subject" maxlength="80" placeholder="Enter subject or course name" required />
+                    <span class="field-error" id="error-subject"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="assignment-deadline">Deadline Date &amp; Time <span class="required">*</span></label>
+                    <input type="datetime-local" id="assignment-deadline" required />
+                    <div class="quick-date-chips">
+                      <button type="button" class="chip-btn" data-quick-days="1">Tomorrow 11:59 PM</button>
+                      <button type="button" class="chip-btn" data-quick-days="3">In 3 Days</button>
+                      <button type="button" class="chip-btn" data-quick-days="7">Next Week</button>
+                    </div>
+                    <span class="field-error" id="error-deadline"></span>
+                  </div>
+
+                  <!-- Priority Selection Cards -->
+                  <div class="form-group form-span-2">
+                    <label>Priority Level <span class="required">*</span></label>
+                    <input type="hidden" id="assignment-priority" value="Medium" />
+                    <div class="priority-cards" role="radiogroup" aria-label="Priority Level">
+                      <button type="button" class="priority-card" data-priority-option="Low">
+                        <span class="priority-card-dot dot-low"></span>
+                        <div>
+                          <strong>Low</strong>
+                          <small>Flexible timeline</small>
+                        </div>
+                      </button>
+                      <button type="button" class="priority-card active" data-priority-option="Medium">
+                        <span class="priority-card-dot dot-medium"></span>
+                        <div>
+                          <strong>Medium</strong>
+                          <small>Standard coursework</small>
+                        </div>
+                      </button>
+                      <button type="button" class="priority-card" data-priority-option="High">
+                        <span class="priority-card-dot dot-high"></span>
+                        <div>
+                          <strong>High</strong>
+                          <small>Urgent / high weight</small>
+                        </div>
+                      </button>
+                    </div>
+                    <span class="field-error" id="error-priority"></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="assignment-status">Status <span class="required">*</span></label>
+                    <select id="assignment-status" required>
+                      <option value="Pending">Pending</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                    <span class="field-error" id="error-status"></span>
+                  </div>
+
+                  <div class="form-group form-span-2">
+                    <label for="assignment-description">Description &amp; Submission Notes</label>
+                    <textarea id="assignment-description" rows="4" maxlength="1000" placeholder="Include submission portal link, rubric notes, or required chapters..."></textarea>
+                    <span class="field-error" id="error-description"></span>
+                  </div>
+
+                  <!-- Subtasks Breakdown -->
+                  <div class="form-group form-span-2">
+                    <label for="form-subtask-input">Break Down into Subtasks (Optional)</label>
+                    <div class="inline-input-row">
+                      <input type="text" id="form-subtask-input" maxlength="120" placeholder="e.g. Read chapter 3, draft outline, proofread..." />
+                      <button type="button" id="form-add-subtask-btn" class="btn btn-secondary btn-sm">Add Step</button>
+                    </div>
+                    <div id="form-subtasks-list" class="subtasks-list"></div>
+                  </div>
+
+                  <!-- Document Attachments -->
+                  <div class="form-group form-span-2">
+                    <label for="form-file-input">Attach Syllabus / Notes (PDF, PNG, JPG, TXT, DOCX &bull; Max 5 MB)</label>
+                    <div class="file-upload-row">
+                      <input type="file" id="form-file-input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx" multiple />
+                    </div>
+                    <div id="form-attachments-list" class="attachments-list"></div>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" id="form-cancel-btn" class="btn btn-ghost">Cancel</button>
+                  <button type="submit" id="form-submit-btn" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                      <polyline points="17 21 17 13 7 13 7 21" />
+                      <polyline points="7 3 7 8 15 8" />
+                    </svg>
+                    <span id="form-submit-label">Save Assignment</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <aside class="card tips-card">
+              <h3>Workflow Tips</h3>
+              <ul class="tips-list">
+                <li><strong>Keep subject names consistent</strong> across assignments so course filters and analytics group cleanly.</li>
+                <li><strong>24-hour alerts</strong> automatically highlight pending tasks approaching their deadline.</li>
+                <li><strong>Track progress</strong> by switching tasks to <em>In Progress</em> when you start drafting.</li>
+              </ul>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 4. CALENDAR VIEW -->
+        <section id="view-calendar" class="view" aria-label="Calendar and Deadline Management">
+          <div class="calendar-layout">
+            <div class="card calendar-card">
+              <div class="calendar-header">
+                <div class="calendar-month-title">
+                  <h2 id="calendar-month-label">Month Year</h2>
+                </div>
+                <div class="calendar-nav-btns">
+                  <button id="cal-prev-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Previous month">&larr; Prev</button>
+                  <button id="cal-today-btn" class="btn btn-secondary btn-sm" type="button">Today</button>
+                  <button id="cal-next-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Next month">Next &rarr;</button>
+                </div>
+              </div>
+
+              <div class="calendar-legend">
+                <span><i class="dot dot-overdue"></i> Overdue</span>
+                <span><i class="dot dot-soon"></i> Due &le; 24h</span>
+                <span><i class="dot dot-upcoming"></i> Upcoming</span>
+                <span><i class="dot dot-completed"></i> Completed</span>
+                <span class="legend-divider">|</span>
+                <span><i class="dot dot-high"></i> High Priority</span>
+              </div>
+
+              <div class="calendar-weekdays" aria-hidden="true">
+                <div>Sun</div>
+                <div>Mon</div>
+                <div>Tue</div>
+                <div>Wed</div>
+                <div>Thu</div>
+                <div>Fri</div>
+                <div>Sat</div>
+              </div>
+              <div id="calendar-grid" class="calendar-grid" role="grid"></div>
+            </div>
+
+            <div class="calendar-sidebar">
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 id="selected-date-heading">Selected Date</h3>
+                    <p id="selected-date-sub" class="card-subtitle">Click a date on the calendar</p>
+                  </div>
+                  <button id="cal-add-on-date-btn" class="btn btn-primary btn-sm" type="button">+ Add</button>
+                </div>
+                <div id="calendar-selected-list" class="compact-list"></div>
+              </section>
+
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Upcoming Deadlines</h3>
+                    <p class="card-subtitle">Overdue &amp; next 7 days</p>
+                  </div>
+                </div>
+                <div id="calendar-watchlist" class="compact-list"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. STUDY PLANNER & FOCUS PRODUCTIVITY VIEW -->
+        <section id="view-planner" class="view" aria-label="Study Planner and Focus Timer">
+          <div class="planner-layout">
+            <!-- Daily & Weekly Study Planner -->
+            <div class="card planner-card">
+              <div class="card-header">
+                <div>
+                  <h3>Study Planner</h3>
+                  <p class="card-subtitle">Plan daily &amp; weekly study blocks and track completion</p>
+                </div>
+                <div class="segmented-control" role="group" aria-label="Study plan view mode">
+                  <button type="button" class="seg-btn active" data-planner-scope="daily">Daily</button>
+                  <button type="button" class="seg-btn" data-planner-scope="weekly">Weekly</button>
+                </div>
+              </div>
+
+              <div class="planner-controls-row">
+                <div class="form-group" style="margin:0; flex: 1 1 160px;">
+                  <label for="planner-date-input">Study Date</label>
+                  <input type="date" id="planner-date-input" />
+                </div>
+                <div class="planner-actions-inline">
+                  <button type="button" id="planner-suggest-btn" class="btn btn-secondary btn-sm">Auto-Suggest Plan</button>
+                </div>
+              </div>
+
+              <div class="planner-progress-box">
+                <div class="sidebar-progress-head">
+                  <span id="planner-progress-label">0 of 0 blocks completed</span>
+                  <strong id="planner-progress-pct">0%</strong>
+                </div>
+                <div class="progress-bar-track">
+                  <div id="planner-progress-bar" class="progress-bar-fill" style="width:0%"></div>
+                </div>
+              </div>
+
+              <form id="planner-add-form" class="planner-add-form" novalidate>
+                <input type="text" id="planner-title-input" maxlength="120" placeholder="Add study block (e.g. Review Chapter 4 notes)..." required />
+                <select id="planner-assignment-select" aria-label="Link to assignment">
+                  <option value="">Link assignment (optional)</option>
+                </select>
+                <input type="number" id="planner-duration-input" min="5" max="300" value="45" aria-label="Duration in minutes" title="Minutes" />
+                <button type="submit" class="btn btn-primary btn-sm">Add Block</button>
+              </form>
+
+              <div id="planner-list" class="compact-list"></div>
+            </div>
+
+            <!-- Pomodoro Focus Timer, Goals & Badges -->
+            <div class="planner-side">
+              <section class="card pomodoro-card">
+                <div class="card-header">
+                  <div>
+                    <h3>Pomodoro Focus Timer</h3>
+                    <p id="pomodoro-status-label" class="card-subtitle">Deep Focus Session</p>
+                  </div>
+                  <div class="segmented-control" role="group" aria-label="Timer mode">
+                    <button type="button" class="seg-btn active" data-timer-mode="focus">25m</button>
+                    <button type="button" class="seg-btn" data-timer-mode="short">5m</button>
+                    <button type="button" class="seg-btn" data-timer-mode="long">15m</button>
+                  </div>
+                </div>
+
+                <div class="pomodoro-display">
+                  <div id="pomodoro-clock" class="pomodoro-clock">25:00</div>
+                  <div class="progress-bar-track">
+                    <div id="pomodoro-progress-bar" class="progress-bar-fill" style="width:0%"></div>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-top:0.85rem;">
+                  <label for="pomodoro-assignment-select">Focus On Assignment</label>
+                  <select id="pomodoro-assignment-select">
+                    <option value="">General Study (No specific assignment)</option>
+                  </select>
+                </div>
+
+                <div class="pomodoro-btn-row">
+                  <button type="button" id="pomodoro-start-btn" class="btn btn-primary">Start Focus</button>
+                  <button type="button" id="pomodoro-complete-btn" class="btn btn-secondary">Log Session</button>
+                  <button type="button" id="pomodoro-reset-btn" class="btn btn-ghost">Reset</button>
+                </div>
+
+                <div class="pomodoro-mini-kpis">
+                  <div><span>Streak</span><strong id="productivity-streak-count">0 days</strong></div>
+                  <div><span>Sessions</span><strong id="productivity-sessions-count">0</strong></div>
+                  <div><span>Focus Time</span><strong id="productivity-focus-minutes">0 min</strong></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Goals &amp; Achievements</h3>
+                    <p class="card-subtitle">Track daily study targets and earn badges</p>
+                  </div>
+                </div>
+
+                <div class="goal-progress-block">
+                  <div class="sidebar-progress-head">
+                    <span>Daily Focus Goal</span>
+                    <strong id="goal-daily-text">0 / 2 sessions</strong>
+                  </div>
+                  <div class="progress-bar-track">
+                    <div id="goal-daily-bar" class="progress-bar-fill" style="width:0%"></div>
+                  </div>
+                </div>
+
+                <div class="goal-progress-block" style="margin-top:0.75rem;">
+                  <div class="sidebar-progress-head">
+                    <span>Weekly Assignment Goal</span>
+                    <strong id="goal-weekly-text">0 / 4 completed</strong>
+                  </div>
+                  <div class="progress-bar-track">
+                    <div id="goal-weekly-bar" class="progress-bar-fill" style="width:0%"></div>
+                  </div>
+                </div>
+
+                <form id="goals-form" class="goals-form">
+                  <div class="form-group" style="margin:0;">
+                    <label for="goal-daily-input">Daily Sessions</label>
+                    <input type="number" id="goal-daily-input" min="1" max="20" value="2" />
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label for="goal-weekly-input">Weekly Tasks</label>
+                    <input type="number" id="goal-weekly-input" min="1" max="30" value="4" />
+                  </div>
+                  <button type="submit" class="btn btn-secondary btn-sm">Update Goals</button>
+                </form>
+
+                <div id="achievement-badges-grid" class="achievements-grid"></div>
+              </section>
+
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Recent Focus Sessions</h3>
+                    <p class="card-subtitle">Completed study intervals</p>
+                  </div>
+                </div>
+                <div id="focus-session-log" class="compact-list"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. ANALYTICS VIEW -->
+        <section id="view-analytics" class="view" aria-label="Analytics Dashboard">
+          <div class="stats-grid">
+            <article class="stat-card stat-accent-indigo">
+              <div class="stat-card-head">
+                <span class="stat-label">Completion Rate</span>
+                <div class="stat-icon stat-icon-indigo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 20V10" /><path d="M12 20V4" /><path d="M6 20v-6" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="analytics-completion-pct" class="stat-value">0%</strong>
+              <span id="analytics-completion-sub" class="stat-trend trend-neutral">0 of 0 completed</span>
+            </article>
+
+            <article class="stat-card stat-accent-emerald">
+              <div class="stat-card-head">
+                <span class="stat-label">On-Time Rate</span>
+                <div class="stat-icon stat-icon-emerald">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="analytics-ontime-pct" class="stat-value">&mdash;</strong>
+              <span id="analytics-ontime-sub" class="stat-trend trend-positive">Based on completed tasks</span>
+            </article>
+
+            <article class="stat-card stat-accent-amber">
+              <div class="stat-card-head">
+                <span class="stat-label">Active Workload</span>
+                <div class="stat-icon stat-icon-amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="analytics-active-count" class="stat-value">0</strong>
+              <span class="stat-trend trend-neutral">Pending &amp; in-progress tasks</span>
+            </article>
+
+            <article class="stat-card stat-accent-coral">
+              <div class="stat-card-head">
+                <span class="stat-label">High Priority Open</span>
+                <div class="stat-icon stat-icon-coral">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                </div>
+              </div>
+              <strong id="analytics-high-open" class="stat-value">0</strong>
+              <span class="stat-trend trend-neutral">Needs priority focus</span>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Completed vs Pending</h3>
+                  <p class="card-subtitle">Status breakdown across all coursework</p>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="analytics-comparison-chart" aria-label="Completed vs Pending Comparison Chart"></canvas>
+                <div id="analytics-comparison-empty" class="empty-inline hidden">No assignment data available yet.</div>
+              </div>
+            </section>
+
+            <section class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Weekly Productivity</h3>
+                  <p class="card-subtitle">Tasks completed vs due across the past 7 days</p>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="analytics-weekly-chart" aria-label="Analytics Weekly Productivity Chart"></canvas>
+                <div id="analytics-weekly-empty" class="empty-inline hidden">No weekly activity recorded yet.</div>
+              </div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Subject-Wise Workload</h3>
+                <p class="card-subtitle">Completed, active, and overdue assignments by course</p>
+              </div>
+            </div>
+            <div class="chart-container chart-container-tall">
+              <canvas id="analytics-subject-chart" aria-label="Subject-Wise Workload Chart"></canvas>
+              <div id="analytics-subject-empty" class="empty-inline hidden">Add assignments with subjects to view course workload.</div>
+            </div>
+          </section>
+        </section>
+
+        <!-- 6. SETTINGS & PROFILE VIEW -->
+        <section id="view-settings" class="view" aria-label="Settings and Profile">
+          <div class="settings-grid">
+            <!-- Profile Settings -->
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Profile Settings</h3>
+                  <p class="card-subtitle">Personalize your student account details</p>
+                </div>
+              </div>
+              <form id="profile-form" novalidate>
+                <div class="form-group">
+                  <label for="settings-name">Student Name <span class="required">*</span></label>
+                  <input type="text" id="settings-name" maxlength="80" required />
+                  <span class="field-error" id="error-settings-name"></span>
+                </div>
+                <div class="form-group">
+                  <label for="settings-email">Student Email <span class="required">*</span></label>
+                  <input type="email" id="settings-email" maxlength="120" required />
+                  <span class="field-error" id="error-settings-email"></span>
+                </div>
+                <div class="form-group">
+                  <label for="settings-major">Major / Program</label>
+                  <input type="text" id="settings-major" maxlength="80" placeholder="e.g. B.S. Computer Science (Year 1)" />
+                </div>
+                <div class="form-actions-left">
+                  <button type="submit" class="btn btn-primary">Save Profile</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Appearance & Notification Preferences -->
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Appearance &amp; Notifications</h3>
+                  <p class="card-subtitle">Customize theme mode and deadline alerts</p>
+                </div>
+              </div>
+
+              <div class="setting-block">
+                <div class="setting-block-head">
+                  <div>
+                    <strong>Color Theme Studio</strong>
+                    <p class="muted-text">Choose from 8 curated SaaS themes with live preview across the entire app</p>
+                  </div>
+                </div>
+                <div id="theme-gallery" class="theme-gallery" role="radiogroup" aria-label="Color theme gallery">
+                  <button type="button" class="theme-swatch-card" id="theme-btn-light" data-set-theme="light" role="radio" aria-checked="true">
+                    <span class="theme-swatch-preview theme-preview-light"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Light</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" id="theme-btn-dark" data-set-theme="dark" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-dark"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Dark</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" data-set-theme="midnight-purple" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-midnight-purple"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Midnight Purple</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" data-set-theme="ocean-blue" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-ocean-blue"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Ocean Blue</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" data-set-theme="emerald-green" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-emerald-green"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Emerald Green</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" data-set-theme="sunset-orange" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-sunset-orange"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Sunset Orange</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" data-set-theme="rose-pink" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-rose-pink"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Rose Pink</span>
+                  </button>
+                  <button type="button" class="theme-swatch-card" data-set-theme="lavender" role="radio" aria-checked="false">
+                    <span class="theme-swatch-preview theme-preview-lavender"><i></i><b></b></span>
+                    <span class="theme-swatch-name">Lavender</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Custom Accent Color</strong>
+                  <p class="muted-text">Override primary buttons, badges, charts, and focus highlights</p>
+                </div>
+                <div class="row-actions accent-picker-row">
+                  <label class="accent-color-control" title="Pick custom accent color">
+                    <input type="color" id="accent-color-input" value="#635BFF" aria-label="Custom accent color" />
+                    <span id="accent-color-hex" class="accent-color-hex">Default</span>
+                  </label>
+                  <button type="button" id="accent-reset-btn" class="btn btn-ghost btn-sm">Reset</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>In-App Deadline Warnings</strong>
+                  <p class="muted-text">Show banner alerts for overdue &amp; 24-hour deadlines</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="pref-inapp-alerts" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>24-Hour Urgent Reminders</strong>
+                  <p class="muted-text">Highlight assignments due within the next 24 hours</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="pref-urgent-24h" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Browser Notifications</strong>
+                  <p class="muted-text" id="browser-notif-status-text">Ask permission to send desktop deadline alerts</p>
+                </div>
+                <div class="row-actions">
+                  <label class="switch">
+                    <input type="checkbox" id="pref-browser-notif" />
+                    <span class="slider"></span>
+                  </label>
+                  <button type="button" id="test-browser-notif-btn" class="btn btn-ghost btn-sm">Test Alert</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Data Management: Export, Backup & Restore -->
+            <section class="card settings-span-2">
+              <div class="card-header">
+                <div>
+                  <h3>Data Management &amp; Export</h3>
+                  <p class="card-subtitle">Export reports or back up and restore your isolated student workspace</p>
+                </div>
+              </div>
+              <div class="session-actions">
+                <div class="session-action-group">
+                  <button type="button" id="export-csv-btn" class="btn btn-secondary">Export CSV</button>
+                  <button type="button" id="export-pdf-btn" class="btn btn-secondary">Export PDF Report</button>
+                  <button type="button" id="backup-json-btn" class="btn btn-ghost">Download JSON Backup</button>
+                  <label class="btn btn-ghost file-btn-label">
+                    Restore Backup
+                    <input type="file" id="restore-json-input" accept=".json,application/json" hidden />
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- Account Settings -->
+            <section class="card settings-span-2">
+              <div class="card-header">
+                <div>
+                  <h3>Account &amp; Demo Settings</h3>
+                  <p class="card-subtitle">Manage local data, replay the welcome animation, or sign out</p>
+                </div>
+              </div>
+              <div class="session-actions">
+                <div class="session-action-group">
+                  <button type="button" id="replay-intro-btn" class="btn btn-secondary">Replay Welcome Intro</button>
+                  <button type="button" id="install-pwa-btn" class="btn btn-secondary hidden">Install StudyFlow App</button>
+                  <button type="button" id="load-sample-data-btn" class="btn btn-ghost">Load Sample Assignments</button>
+                  <button type="button" id="clear-all-data-btn" class="btn btn-danger-outline">Clear All Assignments</button>
+                </div>
+                <button type="button" id="logout-btn" class="btn btn-danger">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                  Log Out
+                </button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Quick Navigation">
+      <button type="button" class="bottom-nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="9" rx="1.5" />
+          <rect x="14" y="3" width="7" height="5" rx="1.5" />
+          <rect x="14" y="12" width="7" height="9" rx="1.5" />
+          <rect x="3" y="16" width="7" height="5" rx="1.5" />
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item" data-page="assignments">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        <span>Tasks</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item bottom-nav-add" data-page="add-assignment" aria-label="Add Assignment">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        <span>Add</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item" data-page="planner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 14" />
+        </svg>
+        <span>Focus</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item" data-page="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+        <span>Calendar</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Confirmation Modal (Delete / Clear) -->
+  <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card">
+      <h3 id="confirm-modal-title">Confirm Action</h3>
+      <p id="confirm-modal-message">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button id="confirm-cancel-btn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="confirm-ok-btn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assignment Detail Modal -->
+  <div id="detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <span id="detail-subject-badge" class="subject-pill">Subject</span>
+        <button id="detail-close-btn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <h3 id="detail-modal-title" class="detail-title">Assignment Title</h3>
+      <div id="detail-badges" class="badge-row"></div>
+      <p id="detail-deadline" class="detail-meta"></p>
+      <div class="detail-description-box">
+        <h4>Description &amp; Notes</h4>
+        <p id="detail-description"></p>
+      </div>
+      <div class="detail-section">
+        <h4>Subtasks</h4>
+        <div id="detail-subtasks-list" class="subtasks-list"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-head">
+          <h4>Attachments</h4>
+          <label class="text-link-btn" style="cursor:pointer;">
+            + Attach File
+            <input type="file" id="detail-file-input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx" multiple hidden />
+          </label>
+        </div>
+        <div id="detail-attachments-list" class="attachments-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="detail-edit-btn" class="btn btn-secondary" type="button">Edit Assignment</button>
+        <button id="detail-toggle-complete-btn" class="btn btn-primary" type="button">Mark Completed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Preview Modal -->
+  <div id="file-preview-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="file-preview-title">
+    <div class="modal-card modal-card-xl">
+      <div class="modal-header">
+        <div>
+          <h3 id="file-preview-title" style="margin:0;">Document Preview</h3>
+          <p id="file-preview-meta" class="muted-text"></p>
+        </div>
+        <button id="file-preview-close-btn" class="icon-btn" type="button" aria-label="Close preview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="file-preview-body" class="file-preview-body"></div>
+      <div class="modal-actions">
+        <button id="file-preview-download-btn" class="btn btn-primary" type="button">Download File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Update Banner -->
+  <div id="pwa-update-banner" class="pwa-update-banner hidden" role="status">
+    <span>A newer version of StudyFlow is ready.</span>
+    <button id="pwa-update-refresh-btn" class="btn btn-primary btn-sm" type="button">Refresh</button>
+  </div>
+
+  <!-- Printable PDF Report Root (Visible only in @media print) -->
+  <div id="print-report-root" class="print-report-root" aria-hidden="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="js/supabase-config.js" defer></script>
+  <script src="js/supabase-client.js" defer></script>
+  <script src="js/db.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/charts.js" defer></script>
+  <script src="js/notifications.js" defer></script>
+  <script src="js/intelligence.js" defer></script>
+  <script src="js/files.js" defer></script>
+  <script src="js/productivity.js" defer></script>
+  <script src="js/welcome.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
