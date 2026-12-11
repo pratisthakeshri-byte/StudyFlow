@@ -186,7 +186,6 @@
   function init() {
     const introEl = document.getElementById("welcome-intro");
     const getStartedBtn = document.getElementById("wi-get-started-btn");
-    const skipBtn = document.getElementById("wi-skip-btn");
 
     if (!introEl) return;
 
@@ -196,9 +195,8 @@
     bindParallax(introEl);
 
     getStartedBtn?.addEventListener("click", () => dismiss(false));
-    skipBtn?.addEventListener("click", () => dismiss(false));
 
-    // Allow Escape to skip when intro is open
+    // Allow Escape to close when intro is open
     document.addEventListener("keydown", (e) => {
       if (!isDismissed && e.key === "Escape") {
         dismiss(false);

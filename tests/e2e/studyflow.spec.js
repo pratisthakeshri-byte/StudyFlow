@@ -11,8 +11,8 @@ test.describe("StudyFlow End-to-End Verification", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
 
-    // Dismiss Welcome Intro
-    await page.click("#wi-skip-btn");
+    // Dismiss Welcome Intro via Get Started CTA
+    await page.click("#wi-get-started-btn");
     await expect(page.locator("#welcome-intro")).toBeHidden();
 
     // Add Assignment with manual subject (no datalist)

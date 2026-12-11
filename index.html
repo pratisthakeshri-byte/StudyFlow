@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' data: blob: https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="theme-color" content="#635bff" />
   <title>StudyFlow — Student Assignment Manager</title>
   <meta name="description" content="StudyFlow is a modern SaaS-style Student Assignment Management System for college students to organize coursework, track deadlines, and analyze productivity." />
@@ -72,18 +72,12 @@
       </div>
     </div>
 
-    <!-- Top Bar Inside Intro with Skip Option -->
+    <!-- Top Bar Inside Welcome Intro -->
     <div class="wi-topbar">
       <div class="wi-brand-pill">
         <span class="wi-pill-dot"></span>
         <span>Academic Productivity Suite</span>
       </div>
-      <button id="wi-skip-btn" class="wi-skip-btn" type="button">
-        Skip Intro
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-      </button>
     </div>
 
     <!-- Main Center Stage -->
@@ -466,7 +460,7 @@
             </svg>
           </button>
           <div class="topbar-title-group">
-            <h1 id="page-title" class="page-title">Good morning, Alex!</h1>
+            <h1 id="page-title" class="page-title">Dashboard</h1>
             <p id="page-subtitle" class="page-subtitle">Today</p>
           </div>
         </div>
@@ -494,14 +488,6 @@
               </svg>
             </button>
           </div>
-
-          <button id="quick-add-btn" class="btn btn-primary btn-sm" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span class="hide-xs">Quick Add</span>
-          </button>
 
           <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Toggle Light/Dark theme" title="Toggle theme">
             <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -586,7 +572,7 @@
           <div class="welcome-card">
             <div class="welcome-copy">
               <span class="welcome-date" id="dashboard-today-date">Today</span>
-              <h2 id="dashboard-welcome-heading">Good morning, Alex!</h2>
+              <h2 id="dashboard-welcome-heading">Welcome back!</h2>
               <p id="dashboard-welcome-sub">Stay organized and keep track of your college coursework.</p>
             </div>
             <div class="welcome-actions">
@@ -812,15 +798,39 @@
                   <option value="Overdue">Overdue</option>
                 </select>
 
+                <select id="filter-deadline" aria-label="Filter by deadline">
+                  <option value="all">All Deadlines</option>
+                  <option value="overdue">Overdue</option>
+                  <option value="today">Due Today</option>
+                  <option value="week">Due Next 7 Days</option>
+                  <option value="upcoming">Upcoming</option>
+                </select>
+
                 <select id="sort-assignments" aria-label="Sort assignments">
-                  <option value="deadline-asc">Deadline (Earliest)</option>
-                  <option value="deadline-desc">Deadline (Latest)</option>
+                  <option value="deadline-asc">Due Date (Earliest)</option>
+                  <option value="deadline-desc">Due Date (Latest)</option>
                   <option value="priority-desc">Priority (High to Low)</option>
-                  <option value="recent-desc">Recently Added</option>
+                  <option value="priority-asc">Priority (Low to High)</option>
+                  <option value="recent-desc">Created (Newest First)</option>
+                  <option value="created-asc">Created (Oldest First)</option>
                 </select>
 
                 <button id="clear-filters-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
               </div>
+            </div>
+          </div>
+
+          <!-- Bulk Selection & Action Toolbar -->
+          <div id="assignments-selection-bar" class="assignments-selection-bar">
+            <label class="select-all-label">
+              <input type="checkbox" id="select-all-assignments-cb" />
+              <span>Select all visible</span>
+            </label>
+            <div id="bulk-action-bar" class="bulk-action-bar hidden" role="toolbar" aria-label="Bulk assignment actions">
+              <span id="bulk-selected-count" class="bulk-count-pill">0 selected</span>
+              <button type="button" id="bulk-complete-btn" class="btn btn-primary btn-sm">Complete Selected</button>
+              <button type="button" id="bulk-delete-btn" class="btn btn-sm btn-danger-soft">Delete Selected</button>
+              <button type="button" id="bulk-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
             </div>
           </div>
 
@@ -831,6 +841,7 @@
               <table class="saas-table">
                 <thead>
                   <tr>
+                    <th style="width:40px;"><span class="sr-only">Select</span></th>
                     <th>Assignment</th>
                     <th>Subject</th>
                     <th>Deadline</th>
@@ -923,6 +934,38 @@
                     <span class="field-error" id="error-status"></span>
                   </div>
 
+                  <!-- Recurring Assignment Configuration -->
+                  <div class="form-group form-span-2">
+                    <label>Recurring Schedule (Optional)</label>
+                    <div class="recurrence-box">
+                      <label class="checkbox-label">
+                        <input type="checkbox" id="assignment-recurring-toggle" />
+                        <span>Repeat automatically when marked completed</span>
+                      </label>
+                      <div id="recurrence-config-panel" class="recurrence-grid hidden">
+                        <div class="form-group" style="margin-bottom:0;">
+                          <label for="assignment-recurrence-interval">Repeat Interval</label>
+                          <select id="assignment-recurrence-interval">
+                            <option value="daily">Daily (Every 1 day)</option>
+                            <option value="weekly" selected>Weekly (Every 7 days)</option>
+                            <option value="biweekly">Biweekly (Every 14 days)</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="custom">Custom (Every N days)</option>
+                          </select>
+                        </div>
+                        <div class="form-group hidden" id="recurrence-custom-days-wrap" style="margin-bottom:0;">
+                          <label for="assignment-recurrence-days">Repeat Every (Days)</label>
+                          <input type="number" id="assignment-recurrence-days" min="1" max="365" value="7" />
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                          <label for="assignment-recurrence-end">Repeat Until (Optional)</label>
+                          <input type="date" id="assignment-recurrence-end" />
+                        </div>
+                      </div>
+                      <span class="field-error" id="error-recurrence"></span>
+                    </div>
+                  </div>
+
                   <div class="form-group form-span-2">
                     <label for="assignment-description">Description &amp; Submission Notes</label>
                     <textarea id="assignment-description" rows="4" maxlength="1000" placeholder="Include submission portal link, rubric notes, or required chapters..."></textarea>
@@ -945,6 +988,7 @@
                     <div class="file-upload-row">
                       <input type="file" id="form-file-input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx" multiple />
                     </div>
+                    <div id="form-upload-status" class="upload-status-text hidden" aria-live="polite"></div>
                     <div id="form-attachments-list" class="attachments-list"></div>
                   </div>
                 </div>
@@ -1172,9 +1216,11 @@
                 <div class="card-header">
                   <div>
                     <h3>Recent Focus Sessions</h3>
-                    <p class="card-subtitle">Completed study intervals</p>
+                    <p class="card-subtitle">Completed study intervals synced per account</p>
                   </div>
+                  <span id="focus-session-count-badge" class="badge badge-neutral">0</span>
                 </div>
+                <div id="focus-session-status" class="upload-status-text hidden" aria-live="polite"></div>
                 <div id="focus-session-log" class="compact-list"></div>
               </section>
             </div>
@@ -1547,7 +1593,15 @@
         <p id="detail-description"></p>
       </div>
       <div class="detail-section">
-        <h4>Subtasks</h4>
+        <div class="detail-section-head">
+          <h4>Subtasks</h4>
+          <span id="detail-subtask-progress-label" class="muted-text"></span>
+        </div>
+        <div id="detail-subtask-progress-wrap" class="subtask-progress-wrap hidden">
+          <div class="subtask-progress-track">
+            <div id="detail-subtask-progress-bar" class="subtask-progress-fill" style="width:0%"></div>
+          </div>
+        </div>
         <div id="detail-subtasks-list" class="subtasks-list"></div>
       </div>
       <div class="detail-section">
@@ -1558,6 +1612,7 @@
             <input type="file" id="detail-file-input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx" multiple hidden />
           </label>
         </div>
+        <div id="detail-upload-status" class="upload-status-text hidden" aria-live="polite"></div>
         <div id="detail-attachments-list" class="attachments-list"></div>
       </div>
       <div class="modal-actions">

@@ -31,24 +31,62 @@
     return { overdue, due24h, totalAlerts: overdue.length + due24h.length };
   }
 
-  function formatRelativeDeadline(deadlineStr) {
-    const diffMs = new Date(deadlineStr).getTime() - Date.now();
-    const absHours = Math.round(Math.abs(diffMs) / (1000 * 60 * 60));
+  function getDeadlineCountdown(itemOrDeadline, nowMs = Date.now()) {
+    const isObj = itemOrDeadline && typeof itemOrDeadline === "object";
+    const deadlineStr = isObj ? itemOrDeadline.deadline : itemOrDeadline;
+    const status = isObj ? itemOrDeadline.status : "Pending";
+
+    if (status === "Completed") {
+      return {
+        state: "completed",
+        label: "Completed",
+        diffMs: 0,
+        days: 0,
+        hours: 0,
+        mins: 0
+      };
+    }
+
+    const dueMs = new Date(deadlineStr).getTime();
+    if (!Number.isFinite(dueMs)) {
+      return { state: "upcoming", label: "No deadline", diffMs: 0, days: 0, hours: 0, mins: 0 };
+    }
+
+    const diffMs = dueMs - nowMs;
+    const absMs = Math.abs(diffMs);
+    const totalHours = Math.floor(absMs / (1000 * 60 * 60));
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    const mins = Math.floor((absMs % (1000 * 60 * 60)) / 60000);
+
     if (diffMs < 0) {
-      if (absHours < 1) return "Overdue by less than 1 hour";
-      if (absHours < 24) return "Overdue by " + absHours + "h";
-      const days = Math.floor(absHours / 24);
-      return "Overdue by " + days + (days === 1 ? " day" : " days");
+      let label;
+      if (days > 0) {
+        label = "Overdue by " + days + "d " + hours + "h";
+      } else if (hours > 0) {
+        label = "Overdue by " + hours + "h";
+      } else {
+        label = "Overdue by < 1h";
+      }
+      return { state: "overdue", label, diffMs, days, hours, mins };
     }
-    if (absHours < 1) {
-      const mins = Math.max(1, Math.round(diffMs / 60000));
-      return "Due in " + mins + " min";
+
+    let label;
+    if (days > 0) {
+      label = "Due in " + days + "d " + hours + "h";
+    } else if (hours > 0) {
+      label = "Due in " + hours + "h " + mins + "m";
+    } else {
+      label = "Due in " + Math.max(1, mins) + "m";
     }
-    if (absHours <= 24) {
-      return "Due in " + absHours + (absHours === 1 ? " hour" : " hours");
-    }
-    const days = Math.floor(absHours / 24);
-    return "Due in " + days + (days === 1 ? " day" : " days");
+
+    const urgentThresholdMs = 48 * 60 * 60 * 1000;
+    const state = diffMs <= urgentThresholdMs ? "urgent" : "upcoming";
+    return { state, label, diffMs, days, hours, mins };
+  }
+
+  function formatRelativeDeadline(deadlineStr, nowMs = Date.now()) {
+    return getDeadlineCountdown({ deadline: deadlineStr, status: "Pending" }, nowMs).label;
   }
 
   function renderNotifications(onOpenAssignment) {
@@ -270,6 +308,7 @@
   global.ScholarNotifications = {
     renderNotifications,
     requestBrowserNotificationPermission,
+    getDeadlineCountdown,
     formatRelativeDeadline,
     updateBrowserPermissionStatusText
   };

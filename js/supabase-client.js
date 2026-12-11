@@ -23,18 +23,21 @@
   }
 
   function getUrlAuthInfo() {
-    let searchParams = new URLSearchParams();
-    let hashParams = new URLSearchParams();
+    let searchParams = null;
+    let hashParams = null;
     try {
-      const search = String((global.location && global.location.search) || "").replace(/^\?/, "");
-      const hash = String((global.location && global.location.hash) || "").replace(/^#/, "");
-      searchParams = new URLSearchParams(search);
-      hashParams = new URLSearchParams(hash);
+      if (typeof URLSearchParams === "function") {
+        const search = String((global.location && global.location.search) || "").replace(/^\?/, "");
+        const hash = String((global.location && global.location.hash) || "").replace(/^#/, "");
+        searchParams = new URLSearchParams(search);
+        hashParams = new URLSearchParams(hash);
+      }
     } catch {
       // Ignore malformed query/hash strings
     }
 
-    const pick = (key) => hashParams.get(key) || searchParams.get(key) || "";
+    const pick = (key) =>
+      (hashParams && hashParams.get(key)) || (searchParams && searchParams.get(key)) || "";
     const error = pick("error");
     const errorCode = pick("error_code");
     const errorDescription = pick("error_description").replace(/\+/g, " ");
@@ -412,7 +415,8 @@
           priority: row.priority,
           status: row.status,
           subtasks: Array.isArray(row.subtasks) ? row.subtasks : [],
-          attachments: [],
+          recurrence: row.recurrence && typeof row.recurrence === "object" ? row.recurrence : { enabled: false },
+          attachments: Array.isArray(row.attachments) ? row.attachments : [],
           createdAt: row.created_at,
           updatedAt: row.updated_at,
           completedAt: row.completed_at
@@ -482,6 +486,21 @@
     return { ok: true };
   }
 
+  const ATTACHMENT_BUCKET = "assignment-attachments";
+
+  function sanitizeAttachmentMeta(att) {
+    return {
+      id: att.id,
+      name: att.name,
+      type: att.type || "application/octet-stream",
+      ext: att.ext || "",
+      size: Number(att.size) || 0,
+      storagePath: att.storagePath || "",
+      userId: att.userId || "",
+      uploadedAt: att.uploadedAt || new Date().toISOString()
+    };
+  }
+
   async function syncAssignments(userId, assignments) {
     const client = getClient();
     if (!client || !userId) return { ok: false };
@@ -498,7 +517,7 @@
       }
 
       if (assignments.length > 0) {
-        const rows = assignments.map((a) => ({
+        const baseRows = assignments.map((a) => ({
           id: a.id,
           user_id: userId,
           title: a.title,
@@ -512,14 +531,93 @@
           updated_at: a.updatedAt || new Date().toISOString(),
           completed_at: a.completedAt || null
         }));
-        const { error } = await client.from("assignments").upsert(rows, { onConflict: "id" });
-        if (error) return { ok: false, error: error.message };
+        const fullRows = baseRows.map((row, idx) => {
+          const src = assignments[idx];
+          return {
+            ...row,
+            recurrence: src.recurrence || { enabled: false },
+            attachments: Array.isArray(src.attachments)
+              ? src.attachments.map(sanitizeAttachmentMeta)
+              : []
+          };
+        });
+
+        const { error } = await client.from("assignments").upsert(fullRows, { onConflict: "id" });
+        if (error) {
+          if (/column.*(recurrence|attachments)|schema cache/i.test(error.message || "")) {
+            const fallback = await client.from("assignments").upsert(baseRows, { onConflict: "id" });
+            if (fallback.error) return { ok: false, error: fallback.error.message };
+            return { ok: true, migrationWarning: error.message };
+          }
+          return { ok: false, error: error.message };
+        }
       }
       return { ok: true };
     } catch (err) {
       console.warn("Supabase assignments sync warning:", err);
       return { ok: false, error: err.message };
     }
+  }
+
+  async function uploadAttachmentFile(userId, scopeId, file, attachmentId) {
+    const client = getClient();
+    if (!client) return { ok: false, error: getUnavailableClientError() };
+    const activeUserId = currentSession && currentSession.user && currentSession.user.id;
+    if (!userId || !activeUserId || userId !== activeUserId) {
+      return { ok: false, error: "You must be signed in to upload assignment attachments." };
+    }
+    const safeName = String(file.name || "file")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(-80);
+    const folder = String(scopeId || "general").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const storagePath = userId + "/" + folder + "/" + attachmentId + "_" + safeName;
+
+    const { error } = await client.storage.from(ATTACHMENT_BUCKET).upload(storagePath, file, {
+      contentType: file.type || "application/octet-stream",
+      upsert: false
+    });
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true, storagePath };
+  }
+
+  async function createSignedAttachmentUrl(storagePath, expiresSeconds = 300) {
+    const client = getClient();
+    if (!client) return { ok: false, error: getUnavailableClientError() };
+    const activeUserId = currentSession && currentSession.user && currentSession.user.id;
+    if (!activeUserId) {
+      return { ok: false, error: "Authentication required to access attachments." };
+    }
+    const path = String(storagePath || "");
+    if (!path || !path.startsWith(activeUserId + "/")) {
+      return { ok: false, error: "Access denied: attachment belongs to another user." };
+    }
+    const { data, error } = await client.storage
+      .from(ATTACHMENT_BUCKET)
+      .createSignedUrl(path, expiresSeconds);
+
+    if (error || !data || !data.signedUrl) {
+      return { ok: false, error: (error && error.message) || "Could not create attachment link." };
+    }
+    return { ok: true, signedUrl: data.signedUrl };
+  }
+
+  async function deleteAttachmentFiles(storagePaths) {
+    const client = getClient();
+    if (!client) return { ok: false };
+    const activeUserId = currentSession && currentSession.user && currentSession.user.id;
+    if (!activeUserId) return { ok: false, error: "Authentication required." };
+
+    const ownedPaths = (Array.isArray(storagePaths) ? storagePaths : [storagePaths]).filter(
+      (p) => typeof p === "string" && p.startsWith(activeUserId + "/")
+    );
+    if (ownedPaths.length === 0) return { ok: true };
+
+    const { error } = await client.storage.from(ATTACHMENT_BUCKET).remove(ownedPaths);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
   }
 
   async function syncStudyPlans(userId, plans) {
@@ -557,21 +655,37 @@
 
   async function syncStudySessions(userId, sessions) {
     const client = getClient();
-    if (!client || !userId || !Array.isArray(sessions) || sessions.length === 0) return { ok: true };
+    if (!client || !userId) {
+      return isConfigured() ? { ok: false, error: getUnavailableClientError() } : { ok: true };
+    }
+    if (!Array.isArray(sessions) || sessions.length === 0) return { ok: true, count: 0 };
     try {
-      const rows = sessions.map((s) => ({
-        id: s.id,
-        user_id: userId,
-        assignment_id: s.assignmentId || null,
-        subject: s.subject || "General Study",
-        duration_mins: s.durationMins || 25,
-        mode: s.mode || "focus",
-        completed_at: s.completedAt || new Date().toISOString()
-      }));
-      await client.from("study_sessions").upsert(rows, { onConflict: "id" });
-      return { ok: true };
+      const deduped = new Map();
+      sessions.forEach((s) => {
+        if (!s || !s.id) return;
+        const duration = Math.max(1, Math.round(Number(s.durationMins) || 25));
+        deduped.set(String(s.id), {
+          id: String(s.id),
+          user_id: userId,
+          assignment_id: s.assignmentId || null,
+          subject: String(s.subject || "General Study").trim() || "General Study",
+          duration_mins: duration,
+          mode: s.mode || "focus",
+          completed_at: s.completedAt || new Date().toISOString()
+        });
+      });
+
+      const rows = Array.from(deduped.values());
+      if (rows.length === 0) return { ok: true, count: 0 };
+
+      const { error } = await client.from("study_sessions").upsert(rows, { onConflict: "id" });
+      if (error) {
+        console.warn("Supabase study_sessions sync error:", error.message);
+        return { ok: false, error: error.message };
+      }
+      return { ok: true, count: rows.length };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return { ok: false, error: (err && err.message) || "Network error while saving study session." };
     }
   }
 
@@ -619,6 +733,9 @@
     pullWorkspace,
     upsertProfile,
     syncAssignments,
+    uploadAttachmentFile,
+    createSignedAttachmentUrl,
+    deleteAttachmentFiles,
     syncStudyPlans,
     syncStudySessions,
     saveGoals

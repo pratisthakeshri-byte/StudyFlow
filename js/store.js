@@ -484,6 +484,112 @@
       }));
   }
 
+  function normalizeRecurrence(rec) {
+    if (!rec || !rec.enabled) {
+      return {
+        enabled: false,
+        interval: "weekly",
+        everyDays: 7,
+        endDate: null,
+        seriesId: null,
+        spawnedNext: false
+      };
+    }
+    const validIntervals = ["daily", "weekly", "biweekly", "monthly", "custom"];
+    const interval = validIntervals.includes(rec.interval) ? rec.interval : "weekly";
+    const defaultDays =
+      interval === "daily" ? 1 : interval === "weekly" ? 7 : interval === "biweekly" ? 14 : 30;
+    const everyDays =
+      interval === "custom"
+        ? Math.max(1, Math.min(365, parseInt(rec.everyDays, 10) || 7))
+        : defaultDays;
+    const endDate =
+      rec.endDate && /^\d{4}-\d{2}-\d{2}$/.test(String(rec.endDate).trim())
+        ? String(rec.endDate).trim()
+        : null;
+    const seriesId =
+      rec.seriesId || "series-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+
+    return {
+      enabled: true,
+      interval,
+      everyDays,
+      endDate,
+      seriesId,
+      spawnedNext: Boolean(rec.spawnedNext)
+    };
+  }
+
+  function computeNextOccurrenceDeadline(deadlineStr, recurrence) {
+    const rec = normalizeRecurrence(recurrence);
+    if (!rec.enabled) return null;
+    const base = new Date(deadlineStr);
+    if (Number.isNaN(base.getTime())) return null;
+
+    const next = new Date(base.getTime());
+    if (rec.interval === "daily") {
+      next.setDate(next.getDate() + 1);
+    } else if (rec.interval === "weekly") {
+      next.setDate(next.getDate() + 7);
+    } else if (rec.interval === "biweekly") {
+      next.setDate(next.getDate() + 14);
+    } else if (rec.interval === "monthly") {
+      next.setMonth(next.getMonth() + 1);
+    } else {
+      next.setDate(next.getDate() + rec.everyDays);
+    }
+
+    if (rec.endDate) {
+      const endCutoff = new Date(rec.endDate + "T23:59:59").getTime();
+      if (Number.isFinite(endCutoff) && next.getTime() > endCutoff) {
+        return null;
+      }
+    }
+    return toLocalInputString(next);
+  }
+
+  function buildNextRecurringAssignment(completedItem, existingList, nowIso) {
+    const rec = normalizeRecurrence(completedItem.recurrence);
+    if (!rec.enabled || rec.spawnedNext) return null;
+
+    const nextDeadline = computeNextOccurrenceDeadline(completedItem.deadline, rec);
+    if (!nextDeadline) return null;
+
+    const duplicate = existingList.some(
+      (a) =>
+        a.recurrence &&
+        a.recurrence.seriesId === rec.seriesId &&
+        String(a.deadline) === String(nextDeadline)
+    );
+    if (duplicate) return null;
+
+    const resetSubs = (Array.isArray(completedItem.subtasks) ? completedItem.subtasks : []).map(
+      (s, idx) => ({
+        id: "sub-" + Date.now() + "-" + idx + "-" + Math.random().toString(36).slice(2, 5),
+        text: s.text,
+        done: false
+      })
+    );
+
+    return {
+      id: "asgn-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+      title: completedItem.title,
+      subject: completedItem.subject,
+      description: completedItem.description || "",
+      deadline: nextDeadline,
+      priority: completedItem.priority,
+      status: "Pending",
+      subtasks: resetSubs,
+      recurrence: {
+        ...rec,
+        spawnedNext: false
+      },
+      attachments: [],
+      createdAt: nowIso,
+      completedAt: null
+    };
+  }
+
   function addAssignment(data) {
     const list = getAssignments();
     recordHistory(
@@ -502,6 +608,7 @@
       priority: data.priority,
       status: data.status,
       subtasks: normalizeSubtasks(data.subtasks),
+      recurrence: normalizeRecurrence(data.recurrence),
       attachments: Array.isArray(data.attachments) ? data.attachments : [],
       createdAt: nowIso,
       completedAt: data.status === "Completed" ? nowIso : null
@@ -537,12 +644,19 @@
 
     recordHistory(list, label, undoMessage, redoMessage);
 
+    const nowIso = new Date().toISOString();
+    const becomingCompleted = updates.status === "Completed" && prev.status !== "Completed";
     let completedAt = prev.completedAt || null;
-    if (updates.status === "Completed" && prev.status !== "Completed") {
-      completedAt = new Date().toISOString();
+    if (becomingCompleted) {
+      completedAt = nowIso;
     } else if (updates.status && updates.status !== "Completed") {
       completedAt = null;
     }
+
+    const nextRecurrence =
+      updates.recurrence !== undefined
+        ? normalizeRecurrence(updates.recurrence)
+        : normalizeRecurrence(prev.recurrence);
 
     const nextItem = {
       ...prev,
@@ -553,6 +667,7 @@
           : Array.isArray(prev.subtasks)
           ? prev.subtasks
           : [],
+      recurrence: nextRecurrence,
       attachments:
         updates.attachments !== undefined
           ? updates.attachments
@@ -560,16 +675,28 @@
           ? prev.attachments
           : [],
       completedAt,
-      updatedAt: new Date().toISOString()
+      updatedAt: nowIso
     };
 
+    let spawnedNextItem = null;
+    if (becomingCompleted && nextItem.recurrence.enabled && !nextItem.recurrence.spawnedNext) {
+      spawnedNextItem = buildNextRecurringAssignment(nextItem, list, nowIso);
+      if (spawnedNextItem) {
+        nextItem.recurrence = { ...nextItem.recurrence, spawnedNext: true };
+      }
+    }
+
     list[idx] = nextItem;
+    if (spawnedNextItem) {
+      list.unshift(spawnedNextItem);
+    }
+
     const writeRes = saveAssignments(list);
     if (!writeRes.ok) {
       historyStack.past.pop();
       return { error: writeRes.error };
     }
-    return list[idx];
+    return { ...nextItem, spawnedNextItem };
   }
 
   function deleteAssignment(id) {
@@ -582,9 +709,95 @@
       "Assignment restored",
       'Deleted "' + target.title + '"'
     );
+    const cloudPaths = (Array.isArray(target.attachments) ? target.attachments : [])
+      .map((att) => att && att.storagePath)
+      .filter(Boolean);
+    if (cloudPaths.length > 0 && global.ScholarSupabase?.deleteAttachmentFiles) {
+      global.ScholarSupabase.deleteAttachmentFiles(cloudPaths);
+    }
     const filtered = list.filter((a) => a.id !== id);
     saveAssignments(filtered);
     return filtered;
+  }
+
+  function bulkUpdateStatus(ids, nextStatus) {
+    const idSet = new Set(Array.isArray(ids) ? ids : []);
+    if (idSet.size === 0 || !["Pending", "In Progress", "Completed"].includes(nextStatus)) {
+      return { updatedCount: 0, spawnedCount: 0 };
+    }
+    const list = getAssignments();
+    const matched = list.filter((a) => idSet.has(a.id));
+    if (matched.length === 0) return { updatedCount: 0, spawnedCount: 0 };
+
+    recordHistory(
+      list,
+      "Bulk status update",
+      "Reverted status of " + matched.length + " assignment(s)",
+      'Marked ' + matched.length + ' assignment(s) as "' + nextStatus + '"'
+    );
+
+    const nowIso = new Date().toISOString();
+    let updatedCount = 0;
+    const spawned = [];
+
+    const nextList = list.map((item) => {
+      if (!idSet.has(item.id)) return item;
+      updatedCount += 1;
+      const becomingCompleted = nextStatus === "Completed" && item.status !== "Completed";
+      const nextRec = normalizeRecurrence(item.recurrence);
+      const updated = {
+        ...item,
+        status: nextStatus,
+        recurrence: nextRec,
+        completedAt: becomingCompleted
+          ? nowIso
+          : nextStatus === "Completed"
+          ? item.completedAt || nowIso
+          : null,
+        updatedAt: nowIso
+      };
+      if (becomingCompleted && updated.recurrence.enabled && !updated.recurrence.spawnedNext) {
+        const nextOcc = buildNextRecurringAssignment(updated, list.concat(spawned), nowIso);
+        if (nextOcc) {
+          updated.recurrence = { ...updated.recurrence, spawnedNext: true };
+          spawned.push(nextOcc);
+        }
+      }
+      return updated;
+    });
+
+    spawned.forEach((occ) => nextList.unshift(occ));
+    saveAssignments(nextList);
+    return { updatedCount, spawnedCount: spawned.length };
+  }
+
+  function bulkDeleteAssignments(ids) {
+    const idSet = new Set(Array.isArray(ids) ? ids : []);
+    if (idSet.size === 0) return { deletedCount: 0 };
+    const list = getAssignments();
+    const toDelete = list.filter((a) => idSet.has(a.id));
+    if (toDelete.length === 0) return { deletedCount: 0 };
+
+    recordHistory(
+      list,
+      "Bulk delete",
+      "Restored " + toDelete.length + " deleted assignment(s)",
+      "Deleted " + toDelete.length + " assignment(s)"
+    );
+
+    const cloudPaths = [];
+    toDelete.forEach((item) => {
+      (Array.isArray(item.attachments) ? item.attachments : []).forEach((att) => {
+        if (att && att.storagePath) cloudPaths.push(att.storagePath);
+      });
+    });
+    if (cloudPaths.length > 0 && global.ScholarSupabase?.deleteAttachmentFiles) {
+      global.ScholarSupabase.deleteAttachmentFiles(cloudPaths);
+    }
+
+    const remaining = list.filter((a) => !idSet.has(a.id));
+    saveAssignments(remaining);
+    return { deletedCount: toDelete.length };
   }
 
   function clearAllAssignments() {
@@ -720,8 +933,16 @@
     return Array.from(subjects).sort((a, b) => a.localeCompare(b));
   }
 
-  function filterAndSortAssignments({ search = "", subject = "all", priority = "all", status = "all", sort = "deadline-asc" } = {}) {
+  function filterAndSortAssignments({
+    search = "",
+    subject = "all",
+    priority = "all",
+    status = "all",
+    deadline = "all",
+    sort = "deadline-asc"
+  } = {}) {
     const nowMs = Date.now();
+    const todayKey = toDayKey(new Date(nowMs));
     const q = search.trim().toLowerCase();
 
     let result = getAssignments().filter((a) => {
@@ -738,6 +959,22 @@
           if (!isOverdue(a, nowMs)) return false;
         } else if (a.status !== status) {
           return false;
+        }
+      }
+
+      if (deadline !== "all") {
+        if (deadline === "overdue") {
+          if (!isOverdue(a, nowMs)) return false;
+        } else if (deadline === "today") {
+          if (a.status === "Completed") return false;
+          const d = new Date(a.deadline);
+          if (Number.isNaN(d.getTime()) || toDayKey(d) !== todayKey) return false;
+        } else if (deadline === "week") {
+          if (!isDueWithinDays(a, 7, nowMs)) return false;
+        } else if (deadline === "upcoming") {
+          if (a.status === "Completed") return false;
+          const dueMs = new Date(a.deadline).getTime();
+          if (!Number.isFinite(dueMs) || dueMs < nowMs) return false;
         }
       }
       return true;
@@ -757,8 +994,16 @@
         if (diff !== 0) return diff;
         return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
       }
+      if (sort === "priority-asc") {
+        const diff = (priorityRank[a.priority] || 0) - (priorityRank[b.priority] || 0);
+        if (diff !== 0) return diff;
+        return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+      }
       if (sort === "recent-desc") {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      if (sort === "created-asc") {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       }
       return 0;
     });
@@ -839,6 +1084,10 @@
     const item = getAssignmentById(assignmentId);
     if (!item) return null;
     const existing = Array.isArray(item.attachments) ? item.attachments : [];
+    const target = existing.find((f) => f.id === attachmentId);
+    if (target && target.storagePath && global.ScholarFiles?.removeAttachmentFromStorage) {
+      global.ScholarFiles.removeAttachmentFromStorage(target);
+    }
     const next = existing.filter((f) => f.id !== attachmentId);
     return updateAssignment(assignmentId, { attachments: next });
   }
@@ -899,37 +1148,109 @@
   }
 
   /* Focus Timer & Productivity Goals / Streaks / Badges */
+  function deduplicateSessionsList(list) {
+    const map = new Map();
+    (Array.isArray(list) ? list : []).forEach((s) => {
+      if (!s || !s.id) return;
+      map.set(String(s.id), s);
+    });
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
+    );
+  }
+
   function getFocusSessions() {
-    return Array.isArray(cache.focusSessions) ? cache.focusSessions : [];
+    const activeLocalId = getActiveUserId();
+    const supaUserId = getSupabaseSessionUserId();
+    const raw = Array.isArray(cache.focusSessions) ? cache.focusSessions : [];
+    const scoped = raw.filter(
+      (s) => s && (!s.user_id || s.user_id === activeLocalId || (supaUserId && s.user_id === supaUserId))
+    );
+    return deduplicateSessionsList(scoped);
+  }
+
+  function persistLocalFocusSessions(list) {
+    if (hasIndexedDBAdapter()) {
+      global.StudyFlowDB.adapter.syncStudySessions(getActiveUserId(), list);
+      return { ok: true };
+    }
+    return safeWriteJSON(getScopedKey(FOCUS_SESSIONS_KEY), list);
   }
 
   function saveFocusSessions(list) {
-    cache.focusSessions = Array.isArray(list) ? list : [];
+    cache.focusSessions = deduplicateSessionsList(list);
     const supaUserId = getSupabaseSessionUserId();
+    let syncPromise = Promise.resolve({ ok: true });
+
     if (supaUserId && global.ScholarSupabase) {
-      global.ScholarSupabase.syncStudySessions(supaUserId, cache.focusSessions);
+      syncPromise = global.ScholarSupabase.syncStudySessions(supaUserId, cache.focusSessions).then(
+        (res) => {
+          if (res && res.ok) {
+            cache.focusSessions = cache.focusSessions.map((s) => ({ ...s, syncPending: false }));
+            persistLocalFocusSessions(cache.focusSessions);
+          }
+          return res || { ok: false, error: "Could not sync study sessions." };
+        }
+      );
     }
-    if (hasIndexedDBAdapter()) {
-      global.StudyFlowDB.adapter.syncStudySessions(getActiveUserId(), cache.focusSessions);
-      return { ok: true };
-    }
-    return safeWriteJSON(getScopedKey(FOCUS_SESSIONS_KEY), cache.focusSessions);
+
+    const localRes = persistLocalFocusSessions(cache.focusSessions);
+    return { ...localRes, syncPromise };
   }
 
-  function recordFocusSession({ assignmentId = "", subject = "General Study", durationMins = 25, mode = "focus" } = {}) {
+  function recordFocusSession({
+    id = "",
+    assignmentId = "",
+    subject = "General Study",
+    durationMins = 25,
+    mode = "focus",
+    completedAt = ""
+  } = {}) {
+    const cleanDuration = Math.max(1, Math.round(Number(durationMins) || 25));
     const list = getFocusSessions().slice();
+    const sessionId =
+      String(id || "").trim() ||
+      "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+
+    const existing = list.find((s) => String(s.id) === sessionId);
+    if (existing) {
+      return {
+        ...existing,
+        duplicate: true,
+        syncPromise: Promise.resolve({ ok: true })
+      };
+    }
+
+    const supaUserId = getSupabaseSessionUserId();
     const entry = {
-      id: "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
-      user_id: getActiveUserId(),
-      assignmentId,
-      subject,
-      durationMins: Number(durationMins) || 25,
-      mode,
-      completedAt: new Date().toISOString()
+      id: sessionId,
+      user_id: supaUserId || getActiveUserId(),
+      assignmentId: assignmentId || "",
+      subject: String(subject || "General Study").trim() || "General Study",
+      durationMins: cleanDuration,
+      mode: mode || "focus",
+      completedAt: completedAt || new Date().toISOString(),
+      syncPending: Boolean(supaUserId)
     };
     list.unshift(entry);
-    saveFocusSessions(list);
-    return entry;
+    const saveRes = saveFocusSessions(list);
+    return {
+      ...entry,
+      duplicate: false,
+      syncPromise: saveRes.syncPromise
+    };
+  }
+
+  async function retryFocusSessionSync() {
+    const supaUserId = getSupabaseSessionUserId();
+    if (!supaUserId || !global.ScholarSupabase) return { ok: true };
+    const list = getFocusSessions();
+    const res = await global.ScholarSupabase.syncStudySessions(supaUserId, list);
+    if (res && res.ok) {
+      cache.focusSessions = list.map((s) => ({ ...s, syncPending: false }));
+      persistLocalFocusSessions(cache.focusSessions);
+    }
+    return res || { ok: false, error: "Could not sync sessions." };
   }
 
   function getGoals() {
@@ -1030,10 +1351,33 @@
         global.ScholarSupabase.syncStudyPlans(extracted.id, cache.studyPlans);
       }
 
-      if (Array.isArray(ws.focusSessions) && ws.focusSessions.length > 0) {
-        cache.focusSessions = ws.focusSessions;
-      } else if (cache.focusSessions.length > 0) {
-        global.ScholarSupabase.syncStudySessions(extracted.id, cache.focusSessions);
+      const cloudSessions = Array.isArray(ws.focusSessions) ? ws.focusSessions : [];
+      const activeLocalId = getActiveUserId();
+      const pendingLocalSessions = (Array.isArray(cache.focusSessions) ? cache.focusSessions : []).filter(
+        (s) => s && s.id && (s.user_id === extracted.id || s.user_id === activeLocalId)
+      );
+      if (cloudSessions.length > 0 || pendingLocalSessions.length > 0) {
+        const mergedMap = new Map();
+        cloudSessions.forEach((s) => {
+          if (s && s.id) mergedMap.set(String(s.id), { ...s, syncPending: false });
+        });
+        let hasUnsyncedLocal = false;
+        pendingLocalSessions.forEach((s) => {
+          const sid = String(s.id);
+          if (!mergedMap.has(sid)) {
+            mergedMap.set(sid, { ...s, user_id: extracted.id });
+            hasUnsyncedLocal = true;
+          }
+        });
+        cache.focusSessions = Array.from(mergedMap.values()).sort(
+          (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
+        );
+        if (hasUnsyncedLocal) {
+          const pushRes = await global.ScholarSupabase.syncStudySessions(extracted.id, cache.focusSessions);
+          if (pushRes && pushRes.ok) {
+            cache.focusSessions = cache.focusSessions.map((s) => ({ ...s, syncPending: false }));
+          }
+        }
       }
 
       if (ws.goals) {
@@ -1324,6 +1668,8 @@
       "-" +
       String(d.getDate()).padStart(2, "0");
 
+    const focusList = getFocusSessions().filter((s) => s.mode === "focus");
+
     for (let offset = 6; offset >= 0; offset--) {
       const d = new Date();
       d.setHours(0, 0, 0, 0);
@@ -1333,6 +1679,8 @@
       let completedCount = 0;
       let dueCount = 0;
       let addedCount = 0;
+      let focusSessionsCount = 0;
+      let focusMinutes = 0;
 
       list.forEach((a) => {
         if (a.completedAt) {
@@ -1346,14 +1694,26 @@
         if (!Number.isNaN(crDate.getTime()) && toKey(crDate) === key) addedCount += 1;
       });
 
+      focusList.forEach((s) => {
+        const sDate = new Date(s.completedAt);
+        if (!Number.isNaN(sDate.getTime()) && toKey(sDate) === key) {
+          focusSessionsCount += 1;
+          focusMinutes += Number(s.durationMins) || 0;
+        }
+      });
+
       weeklyProductivity.push({
         label: dayFormatter(d),
         dateKey: key,
         completedCount,
         dueCount,
-        addedCount
+        addedCount,
+        focusSessionsCount,
+        focusMinutes
       });
     }
+
+    const focusStats = getProductivityStats();
 
     return {
       stats,
@@ -1363,7 +1723,8 @@
       addedThisWeek,
       highPriorityOpen,
       subjectWorkload,
-      weeklyProductivity
+      weeklyProductivity,
+      focusStats
     };
   }
 
@@ -1389,6 +1750,7 @@
     getStudyPlanForDate,
     getFocusSessions,
     recordFocusSession,
+    retryFocusSessionSync,
     getGoals,
     saveGoals,
     saveNotificationRecords,
@@ -1410,6 +1772,10 @@
     getAnalyticsData,
     getUniqueSubjects,
     filterAndSortAssignments,
+    bulkUpdateStatus,
+    bulkDeleteAssignments,
+    normalizeRecurrence,
+    computeNextOccurrenceDeadline,
     getProfile,
     saveProfile,
     getSettings,

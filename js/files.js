@@ -45,20 +45,57 @@
     return { ok: true, ext };
   }
 
-  function readFileAsAttachment(file) {
-    return new Promise((resolve) => {
-      const check = validateFile(file);
-      if (!check.ok) {
-        resolve({ ok: false, error: check.error });
-        return;
-      }
+  async function readFileAsAttachment(file, scopeId = "drafts") {
+    const check = validateFile(file);
+    if (!check.ok) {
+      return { ok: false, error: check.error };
+    }
 
+    const attId = "att-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    const supa = global.ScholarSupabase;
+    const supaSession = supa && supa.isConfigured && supa.isConfigured() ? supa.getSession() : null;
+
+    let storagePath = "";
+    let userId = "";
+
+    if (supaSession && supaSession.user && supaSession.user.id) {
+      userId = supaSession.user.id;
+      const uploadRes = await supa.uploadAttachmentFile(userId, scopeId, file, attId);
+      if (!uploadRes.ok) {
+        return {
+          ok: false,
+          error:
+            "Upload failed: " +
+            (uploadRes.error || "Ensure Phase 1 Storage migration has been run in Supabase SQL Editor.")
+        };
+      }
+      storagePath = uploadRes.storagePath;
+    }
+
+    // Local preview/offline fallback for browsers without cloud storage or <1.5MB local cache
+    if (storagePath) {
+      return {
+        ok: true,
+        attachment: {
+          id: attId,
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          ext: check.ext,
+          size: file.size,
+          storagePath,
+          userId,
+          uploadedAt: new Date().toISOString()
+        }
+      };
+    }
+
+    return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => {
         resolve({
           ok: true,
           attachment: {
-            id: "att-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+            id: attId,
             name: file.name,
             type: file.type || "application/octet-stream",
             ext: check.ext,
@@ -75,17 +112,49 @@
     });
   }
 
-  function downloadAttachment(att) {
-    if (!att || !att.dataUrl) return;
+  async function resolveAttachmentUrl(att) {
+    if (!att) return { ok: false, error: "Attachment not found." };
+    if (att.storagePath) {
+      const supa = global.ScholarSupabase;
+      if (!supa || !supa.isConfigured()) {
+        return { ok: false, error: "Supabase configuration required to access cloud attachment." };
+      }
+      const res = await supa.createSignedAttachmentUrl(att.storagePath, 300);
+      if (!res.ok) return { ok: false, error: res.error || "Access denied." };
+      return { ok: true, url: res.signedUrl, isSigned: true };
+    }
+    if (att.dataUrl) {
+      return { ok: true, url: att.dataUrl, isSigned: false };
+    }
+    return { ok: false, error: "Attachment data is unavailable." };
+  }
+
+  async function removeAttachmentFromStorage(att) {
+    if (!att || !att.storagePath) return { ok: true };
+    const supa = global.ScholarSupabase;
+    if (!supa || !supa.isConfigured()) return { ok: true };
+    return supa.deleteAttachmentFiles([att.storagePath]);
+  }
+
+  async function downloadAttachment(att) {
+    const resolved = await resolveAttachmentUrl(att);
+    if (!resolved.ok || !resolved.url) {
+      global.ScholarApp?.showToast?.(resolved.error || "Unable to download attachment.", "error");
+      return;
+    }
     const link = document.createElement("a");
-    link.href = att.dataUrl;
+    link.href = resolved.url;
     link.download = att.name || "attachment";
+    if (resolved.isSigned) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
     document.body.appendChild(link);
     link.click();
     link.remove();
   }
 
-  function openPreviewModal(att) {
+  async function openPreviewModal(att) {
     const modal = document.getElementById("file-preview-modal");
     const titleEl = document.getElementById("file-preview-title");
     const metaEl = document.getElementById("file-preview-meta");
@@ -95,30 +164,57 @@
 
     titleEl.textContent = att.name;
     metaEl.textContent =
-      (att.ext ? att.ext.toUpperCase() : "FILE") + " • " + formatBytes(att.size);
-    bodyEl.innerHTML = "";
+      (att.ext ? att.ext.toUpperCase() : "FILE") +
+      " • " +
+      formatBytes(att.size) +
+      (att.storagePath ? " • Private Cloud Storage" : "");
+    bodyEl.innerHTML = '<div class="empty-inline"><p>Loading secure preview...</p></div>';
+    modal.classList.remove("hidden");
 
+    const resolved = await resolveAttachmentUrl(att);
+    if (!resolved.ok || !resolved.url) {
+      bodyEl.innerHTML = "";
+      const box = document.createElement("div");
+      box.className = "empty-inline";
+      const p = document.createElement("p");
+      p.textContent = resolved.error || "Unable to load attachment preview.";
+      box.appendChild(p);
+      bodyEl.appendChild(box);
+      return;
+    }
+
+    bodyEl.innerHTML = "";
+    const srcUrl = resolved.url;
     const ext = (att.ext || att.name.split(".").pop() || "").toLowerCase();
     if (ext === "pdf" || att.type === "application/pdf") {
       const frame = document.createElement("iframe");
-      frame.src = att.dataUrl;
+      frame.src = srcUrl;
       frame.className = "file-preview-frame";
       frame.title = att.name;
       bodyEl.appendChild(frame);
     } else if (["png", "jpg", "jpeg"].includes(ext) || (att.type && att.type.startsWith("image/"))) {
       const img = document.createElement("img");
-      img.src = att.dataUrl;
+      img.src = srcUrl;
       img.alt = att.name;
       img.className = "file-preview-image";
       bodyEl.appendChild(img);
     } else if (ext === "txt" || att.type === "text/plain") {
       const pre = document.createElement("pre");
       pre.className = "file-preview-text";
-      try {
-        const base64 = att.dataUrl.split(",")[1] || "";
-        pre.textContent = atob(base64);
-      } catch {
-        pre.textContent = "Unable to decode text preview. Use Download to open locally.";
+      if (srcUrl.startsWith("data:")) {
+        try {
+          const base64 = srcUrl.split(",")[1] || "";
+          pre.textContent = atob(base64);
+        } catch {
+          pre.textContent = "Unable to decode text preview. Use Download to open locally.";
+        }
+      } else {
+        try {
+          const resp = await fetch(srcUrl);
+          pre.textContent = await resp.text();
+        } catch {
+          pre.textContent = "Unable to load text preview. Use Download to open locally.";
+        }
       }
       bodyEl.appendChild(pre);
     } else {
@@ -134,7 +230,6 @@
     }
 
     dlBtn.onclick = () => downloadAttachment(att);
-    modal.classList.remove("hidden");
   }
 
   function closePreviewModal() {
@@ -350,6 +445,8 @@
     formatBytes,
     validateFile,
     readFileAsAttachment,
+    resolveAttachmentUrl,
+    removeAttachmentFromStorage,
     downloadAttachment,
     openPreviewModal,
     closePreviewModal,

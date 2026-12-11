@@ -79,11 +79,12 @@
     });
   }
 
-  function getGreetingPrefix() {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
+  function getGreetingPrefix(hourOverride) {
+    const hour = typeof hourOverride === "number" ? hourOverride : new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Good morning ☀️";
+    if (hour >= 12 && hour < 17) return "Good afternoon 🌤️";
+    if (hour >= 17 && hour <= 23) return "Good evening 🌆";
+    return "Good night 🌙";
   }
 
   function getInitials(name) {
@@ -2002,6 +2003,16 @@
   /* --------------------------------------------------------------------------
      Auth, Session Protection & Supabase Recovery Flow
      -------------------------------------------------------------------------- */
+  function showResendBox(email = "", visible = true) {
+    const box = document.getElementById("auth-resend-wrap");
+    const emailInput = document.getElementById("resend-verification-email");
+    if (!box) return;
+    box.classList.toggle("hidden", !visible);
+    if (visible && emailInput && email) {
+      emailInput.value = email;
+    }
+  }
+
   function showAuthBanner(message, variant = "info") {
     const banner = document.getElementById("auth-status-banner");
     if (!banner) return;
@@ -2226,7 +2237,6 @@
     document.getElementById("redo-btn")?.addEventListener("click", performRedo);
 
     // Quick navigation buttons
-    document.getElementById("quick-add-btn")?.addEventListener("click", () => navigate("add-assignment"));
     document.getElementById("dash-add-btn")?.addEventListener("click", () => navigate("add-assignment"));
     document.getElementById("dash-manage-btn")?.addEventListener("click", () => navigate("assignments"));
     document.getElementById("assignments-add-new-btn")?.addEventListener("click", () => navigate("add-assignment"));
@@ -3313,12 +3323,25 @@
     if (isRecoveryFlow || urlInfo.hasCallback || (supa?.isConfigured() && supa.getSession())) {
       global.ScholarWelcome?.dismiss(true);
     }
+
+    // Keep local-time greeting fresh across midnight/hour boundaries
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && global.ScholarStore.getSession().loggedIn) {
+        syncProfileUI();
+      }
+    });
+    global.setInterval(() => {
+      if (global.ScholarStore.getSession().loggedIn) {
+        syncProfileUI();
+      }
+    }, 60000);
   }
 
   global.ScholarApp = {
     navigate,
     refreshAll,
-    showToast
+    showToast,
+    getGreetingPrefix
   };
 
   document.addEventListener("DOMContentLoaded", init);

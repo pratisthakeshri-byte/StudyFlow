@@ -509,32 +509,6 @@ h1, h2, h3, h4, p {
   box-shadow: 0 0 8px #34d399;
 }
 
-.wi-skip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.9rem;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #e2e8f0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.wi-skip-btn svg {
-  width: 15px;
-  height: 15px;
-}
-
-.wi-skip-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  transform: translateY(-1px);
-}
-
 .wi-container {
   position: relative;
   z-index: 2;
@@ -1480,6 +1454,11 @@ h1, h2, h3, h4, p {
   display: flex;
   align-items: center;
   gap: 0.85rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.topbar-title-group {
   min-width: 0;
 }
 
@@ -1487,6 +1466,9 @@ h1, h2, h3, h4, p {
   font-size: 1.2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .page-subtitle {
@@ -1531,6 +1513,7 @@ h1, h2, h3, h4, p {
 .topbar-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 0.6rem;
 }
 
@@ -3720,12 +3703,12 @@ h1, h2, h3, h4, p {
     display: none;
   }
 
-  .history-controls {
-    gap: 0.2rem;
+  .topbar-left {
+    gap: 0.5rem;
   }
 
-  #quick-add-btn {
-    padding: 0.45rem 0.65rem;
+  .history-controls {
+    gap: 0.2rem;
   }
 
   .card {
@@ -4414,6 +4397,189 @@ textarea:focus-visible {
     align-items: stretch;
   }
 }
+
+/* ==========================================================================
+   StudyFlow 2.0 — Phase 1: Advanced Assignment Management UI
+   ========================================================================== */
+
+.assignments-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.select-all-label input[type="checkbox"],
+.assignment-select-cb {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bulk-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  animation: viewFadeSlide 0.18s ease;
+}
+
+.bulk-count-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.assignment-card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.assignment-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), var(--shadow-md);
+}
+
+.assignment-card.is-urgent {
+  border-left: 4px solid var(--warning);
+}
+
+.assignment-card.is-upcoming {
+  border-left: 4px solid var(--primary);
+}
+
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.countdown-overdue {
+  background: var(--status-overdue-bg);
+  color: var(--status-overdue-text);
+}
+
+.countdown-urgent {
+  background: var(--status-soon-bg);
+  color: var(--status-soon-text);
+}
+
+.countdown-upcoming {
+  background: var(--status-pending-bg);
+  color: var(--status-pending-text);
+}
+
+.countdown-completed {
+  background: var(--status-completed-bg);
+  color: var(--status-completed-text);
+}
+
+.badge-recurring {
+  background: var(--secondary-soft);
+  color: var(--secondary);
+}
+
+/* Subtask Completion Progress Bar */
+.subtask-progress-wrap {
+  margin: 8px 0 6px;
+}
+
+.subtask-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+
+.subtask-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.subtask-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-gradient);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.subtask-progress-fill.is-complete {
+  background: var(--success);
+}
+
+/* Recurring Assignment Panel in Form */
+.recurrence-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-subtle);
+}
+
+.recurrence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  animation: viewFadeSlide 0.2s ease;
+}
+
+.upload-status-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary);
+  margin: 6px 0;
+}
+
+.btn-danger-soft {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+.btn-danger-soft:hover {
+  background: var(--danger);
+  color: #ffffff;
+}
+
 
 
 

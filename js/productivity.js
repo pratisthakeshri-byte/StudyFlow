@@ -17,12 +17,19 @@
     totalSeconds: MODE_DURATIONS.focus,
     running: false,
     intervalId: null,
-    selectedAssignmentId: ""
+    selectedAssignmentId: "",
+    activeSessionId: null,
+    hasStarted: false,
+    elapsedSeconds: 0,
+    endAtMs: null,
+    isCompleting: false,
+    syncError: ""
   };
 
   function formatTimer(secs) {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
+    const safe = Math.max(0, Math.floor(secs));
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
     return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
   }
 
@@ -47,6 +54,19 @@
     }
   }
 
+  function updateSessionSyncBanner(message = "", isError = false) {
+    const el = document.getElementById("focus-session-status");
+    if (!el) return;
+    if (!message) {
+      el.textContent = "";
+      el.className = "upload-status-text hidden";
+      return;
+    }
+    el.textContent = message;
+    el.className = "upload-status-text";
+    el.style.color = isError ? "var(--danger)" : "var(--primary)";
+  }
+
   function updateTimerDisplay() {
     const clockEl = document.getElementById("pomodoro-clock");
     const ringEl = document.getElementById("pomodoro-progress-bar");
@@ -66,7 +86,7 @@
     }
 
     if (startBtn) {
-      startBtn.textContent = timerState.running ? "Pause" : "Start Focus";
+      startBtn.textContent = timerState.running ? "Pause" : timerState.hasStarted ? "Resume Focus" : "Start Focus";
     }
 
     if (statusEl) {
@@ -84,54 +104,130 @@
     });
   }
 
-  function completeCurrentSession(manual = false) {
-    pauseTimer();
-    const store = global.ScholarStore;
-    const elapsedMins = Math.max(
-      1,
-      Math.round((timerState.totalSeconds - timerState.secondsLeft) / 60) ||
-        Math.round(timerState.totalSeconds / 60)
-    );
+  async function completeCurrentSession(manual = false) {
+    if (timerState.isCompleting) return { ok: false, duplicateBlocked: true };
 
-    if (timerState.mode === "focus") {
-      const assignment = timerState.selectedAssignmentId
-        ? store.getAssignmentById(timerState.selectedAssignmentId)
-        : null;
-      store.recordFocusSession({
-        assignmentId: assignment ? assignment.id : "",
-        subject: assignment ? assignment.subject : "General Study",
-        durationMins: manual ? elapsedMins : Math.round(timerState.totalSeconds / 60),
-        mode: "focus"
-      });
+    if (timerState.mode !== "focus") {
+      pauseTimer();
       playCompletionTone();
-      if (typeof global.ScholarApp?.showToast === "function") {
-        global.ScholarApp.showToast("Focus session recorded! Great work.");
+      global.ScholarApp?.showToast?.("Break finished — ready for the next session!");
+      resetTimer();
+      renderProductivitySection();
+      return { ok: true, mode: timerState.mode };
+    }
+
+    const currentElapsed =
+      timerState.running && timerState.endAtMs
+        ? Math.max(
+            timerState.elapsedSeconds,
+            timerState.totalSeconds - Math.max(0, Math.ceil((timerState.endAtMs - Date.now()) / 1000))
+          )
+        : timerState.elapsedSeconds;
+
+    if (!timerState.hasStarted || !timerState.activeSessionId) {
+      global.ScholarApp?.showToast?.("Start the focus timer first before logging a session.", "error");
+      return { ok: false, incomplete: true };
+    }
+
+    if (manual && currentElapsed < 60) {
+      global.ScholarApp?.showToast?.(
+        "Run a focus session for at least 1 minute before logging it.",
+        "error"
+      );
+      return { ok: false, incomplete: true };
+    }
+
+    timerState.isCompleting = true;
+    pauseTimer();
+
+    const sessionId = timerState.activeSessionId;
+    timerState.activeSessionId = null;
+    timerState.hasStarted = false;
+
+    const durationMins = manual
+      ? Math.max(1, Math.round(currentElapsed / 60))
+      : Math.max(1, Math.round(timerState.totalSeconds / 60));
+
+    const store = global.ScholarStore;
+    const assignment = timerState.selectedAssignmentId
+      ? store.getAssignmentById(timerState.selectedAssignmentId)
+      : null;
+
+    updateSessionSyncBanner("Saving completed focus session...", false);
+    const recorded = store.recordFocusSession({
+      id: sessionId,
+      assignmentId: assignment ? assignment.id : "",
+      subject: assignment ? assignment.subject : "General Study",
+      durationMins,
+      mode: "focus"
+    });
+
+    playCompletionTone();
+    resetTimer();
+    renderProductivitySection();
+    global.ScholarApp?.refreshAll?.();
+
+    let syncRes = { ok: true };
+    try {
+      if (recorded && recorded.syncPromise) {
+        syncRes = await recorded.syncPromise;
       }
+    } catch (err) {
+      syncRes = { ok: false, error: (err && err.message) || "Failed to save session to Supabase." };
+    }
+
+    if (syncRes && !syncRes.ok) {
+      timerState.syncError = syncRes.error || "Database sync failed.";
+      updateSessionSyncBanner("Saved locally, but Supabase sync failed: " + timerState.syncError, true);
+      global.ScholarApp?.showToast?.("Session saved locally — cloud sync failed: " + timerState.syncError, "error");
     } else {
-      playCompletionTone();
-      if (typeof global.ScholarApp?.showToast === "function") {
-        global.ScholarApp.showToast("Break finished — ready for the next session!");
+      timerState.syncError = "";
+      updateSessionSyncBanner("", false);
+      if (!recorded?.duplicate) {
+        global.ScholarApp?.showToast?.("Focus session saved to history!");
       }
     }
 
-    resetTimer();
     renderProductivitySection();
-    global.ScholarApp?.refreshAll();
+    return { ok: true, entry: recorded, syncRes };
   }
 
   function startOrPauseTimer() {
     if (timerState.running) {
+      if (timerState.endAtMs) {
+        const remaining = Math.max(0, Math.ceil((timerState.endAtMs - Date.now()) / 1000));
+        timerState.secondsLeft = remaining;
+        timerState.elapsedSeconds = Math.max(
+          timerState.elapsedSeconds,
+          timerState.totalSeconds - remaining
+        );
+      }
       pauseTimer();
       updateTimerDisplay();
       return;
     }
 
+    if (!timerState.hasStarted && timerState.mode === "focus") {
+      timerState.activeSessionId =
+        "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      timerState.hasStarted = true;
+      timerState.elapsedSeconds = 0;
+    } else if (!timerState.hasStarted) {
+      timerState.hasStarted = true;
+    }
+
+    timerState.isCompleting = false;
     timerState.running = true;
+    timerState.endAtMs = Date.now() + timerState.secondsLeft * 1000;
     timerState.intervalId = global.setInterval(() => {
-      if (timerState.secondsLeft > 0) {
-        timerState.secondsLeft -= 1;
-        updateTimerDisplay();
-      } else {
+      const remaining = Math.max(0, Math.ceil((timerState.endAtMs - Date.now()) / 1000));
+      timerState.secondsLeft = remaining;
+      timerState.elapsedSeconds = Math.max(
+        timerState.elapsedSeconds,
+        timerState.totalSeconds - remaining
+      );
+      updateTimerDisplay();
+      if (remaining <= 0) {
         completeCurrentSession(false);
       }
     }, 1000);
@@ -140,6 +236,7 @@
 
   function pauseTimer() {
     timerState.running = false;
+    timerState.endAtMs = null;
     if (timerState.intervalId) {
       global.clearInterval(timerState.intervalId);
       timerState.intervalId = null;
@@ -150,6 +247,10 @@
     pauseTimer();
     timerState.totalSeconds = MODE_DURATIONS[timerState.mode] || MODE_DURATIONS.focus;
     timerState.secondsLeft = timerState.totalSeconds;
+    timerState.activeSessionId = null;
+    timerState.hasStarted = false;
+    timerState.elapsedSeconds = 0;
+    timerState.isCompleting = false;
     updateTimerDisplay();
   }
 
@@ -194,9 +295,11 @@
     const streakEl = document.getElementById("productivity-streak-count");
     const sessionsEl = document.getElementById("productivity-sessions-count");
     const minutesEl = document.getElementById("productivity-focus-minutes");
+    const badgeCountEl = document.getElementById("focus-session-count-badge");
     if (streakEl) streakEl.textContent = streakDays + (streakDays === 1 ? " day" : " days");
     if (sessionsEl) sessionsEl.textContent = String(totalSessions);
     if (minutesEl) minutesEl.textContent = totalFocusMinutes + " min";
+    if (badgeCountEl) badgeCountEl.textContent = String(totalSessions);
 
     // Daily & weekly goal progress
     const dailyPct = Math.min(100, Math.round((todaySessions / goals.dailyTargetSessions) * 100));
@@ -239,16 +342,20 @@
       });
     }
 
-    // Recent focus sessions log
+    // Focus sessions history log
     const logEl = document.getElementById("focus-session-log");
     if (logEl) {
       logEl.innerHTML = "";
-      const recentSessions = global.ScholarStore.getFocusSessions().slice(0, 5);
-      if (recentSessions.length === 0) {
+      const focusSessions = global.ScholarStore
+        .getFocusSessions()
+        .filter((s) => s.mode === "focus")
+        .slice(0, 20);
+
+      if (focusSessions.length === 0) {
         logEl.innerHTML =
           '<div class="empty-inline">No completed focus sessions yet. Start the timer to log your first session.</div>';
       } else {
-        recentSessions.forEach((s) => {
+        focusSessions.forEach((s) => {
           const row = document.createElement("div");
           row.className = "compact-item";
           row.style.cursor = "default";
@@ -262,19 +369,25 @@
           m.textContent = new Date(s.completedAt).toLocaleString(undefined, {
             month: "short",
             day: "numeric",
+            year: "numeric",
             hour: "numeric",
             minute: "2-digit"
           });
           main.appendChild(t);
           main.appendChild(m);
           row.appendChild(main);
+
           const pill = document.createElement("span");
-          pill.className = "badge badge-completed";
-          pill.textContent = "Focus";
+          pill.className = s.syncPending ? "badge badge-soon" : "badge badge-completed";
+          pill.textContent = s.syncPending ? "Sync Pending" : "Completed";
           row.appendChild(pill);
           logEl.appendChild(row);
         });
       }
+    }
+
+    if (timerState.syncError) {
+      updateSessionSyncBanner("Saved locally, but Supabase sync failed: " + timerState.syncError, true);
     }
   }
 
@@ -310,6 +423,11 @@
 
   global.ScholarProductivity = {
     bindEvents,
-    renderProductivitySection
+    renderProductivitySection,
+    startOrPauseTimer,
+    resetTimer,
+    setTimerMode,
+    completeCurrentSession,
+    getTimerState: () => ({ ...timerState })
   };
 })(window);
